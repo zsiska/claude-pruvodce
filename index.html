@@ -192,6 +192,23 @@ th{background:#f3f0e8}
 .otbl td:nth-child(2){color:#7b3d22}
 .fld{display:inline-block;align-self:flex-start;font-size:12px;font-weight:700;color:#fff;background:#5b6b8c;border-radius:12px;padding:3px 11px;margin-bottom:2px}
 .art table td,.art table th{font-size:13px;padding:4px 8px}
+/* vlastní celá obrazovka (iPhone) */
+#fsx{display:none}
+.viewport.pfs{position:fixed;inset:0;z-index:1000;aspect-ratio:auto;width:100vw;height:100vh;height:100dvh;border-radius:0}
+.viewport.pfs #fsx{display:block;position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:120;width:40px;height:40px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:20px;cursor:pointer}
+body.pfs-on{overflow:hidden}
+/* malé displeje (telefon na výšku) */
+@media (max-width:640px){
+ header p{display:none}
+ header h1{font-size:24px}
+ .startov{gap:8px;padding:8px}
+ .startov button{font-size:15px;padding:.45em 1.2em}
+ .startov button.alt{font-size:13px}
+ #startinfo{display:none}
+ .sub{font-size:12px;padding:.3em .7em;bottom:2%}
+ .controls{gap:6px;padding:8px}
+ .controls button,.controls select,.controls a{padding:6px 9px;font-size:14px}
+}
 #installtip:not(:empty){margin:8px 14px 12px;padding:10px 14px;background:#2a2826;border:1px solid var(--acc);border-radius:10px;color:#eee;font-size:14px;line-height:1.45}
 .phl{outline:4px solid var(--acc)!important;outline-offset:3px;border-radius:8px}
 .controls a{background:#2a2826;color:#eee;border:1px solid #3a3734;border-radius:8px;padding:6px 11px;font-size:15px;text-decoration:none}
@@ -310,6 +327,7 @@ body.printmode #printdoc{display:block;max-width:190mm;margin:0 auto}
           <div id="startinfo"></div>
         </div>
         <div class="quizov" id="quizov"></div>
+        <button id="fsx" title="Zavřít celou obrazovku">✕</button>
       </div>
       <div class="controls">
         <button id="prev" title="Krok zpět (←)">⏮</button>
@@ -1356,7 +1374,14 @@ $('#next').onclick=()=>{hideStart();next()};
 $('#prev').onclick=()=>{hideStart();prev()};
 $('#voice').onclick=()=>{voiceOn=!voiceOn;if(!voiceOn&&'speechSynthesis' in window)speechSynthesis.cancel();if(playing)goTo(si,st);ui()};
 $('#speed').onchange=e=>{speed=+e.target.value;if(playing)goTo(si,st)};
-$('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():vp.requestFullscreen();
+/* celá obrazovka: skutečná, kde to prohlížeč umí; jinak (iPhone) vlastní přes celé okno */
+const realFS=!!(document.fullscreenEnabled&&vp.requestFullscreen);
+function pseudoFS(on){vp.classList.toggle('pfs',on);document.body.classList.toggle('pfs-on',on);setTimeout(fit,50)}
+$('#fs').onclick=()=>{if(realFS)return document.fullscreenElement?document.exitFullscreen():vp.requestFullscreen();pseudoFS(!vp.classList.contains('pfs'))};
+$('#fsx').onclick=e=>{e.stopPropagation();pseudoFS(false)};
+/* v režimu přes celé okno ovládání klepnutím: vlevo zpět, uprostřed pauza, vpravo dál */
+stage.addEventListener('click',e=>{if(!vp.classList.contains('pfs')||quizOpen)return;const r=vp.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+ hideStart();if(x<.3)prev();else if(x>.7)next();else toggle()});
 $('#bar').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();const g=Math.min(total-1,Math.floor((e.clientX-r.left)/r.width*total));let i=SC.length-1;while(offsets[i]>g)i--;hideStart();goTo(i,g-offsets[i])};
 addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
  if(e.key==='Escape'&&quizOpen){closeQuiz();return}
@@ -1547,7 +1572,6 @@ render(0);fit();ui();
 
 /* ===== aplikace (PWA): offline, iPhone ===== */
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))$('#fs').style.display='none';
 {const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
   standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
  if(ios&&!standalone&&location.protocol==='https:')$('#installtip').innerHTML='📲 <b>Instalace na iPhone:</b> v Safari klepni na <b>Sdílet</b> (čtvereček se šipkou ⬆) → <b>Přidat na plochu</b>. Průvodce pak spustíš ikonou jako aplikaci, funguje i offline.'}

@@ -1,5 +1,5 @@
-/* Offline režim průvodce: soubory se uloží do telefonu při první návštěvě. */
-const VERZE = 'claude-pruvodce-v1';
+﻿/* Offline režim průvodce: soubory se uloží do telefonu při první návštěvě. */
+const VERZE = 'claude-pruvodce-v2';
 const SOUBORY = [
   './',
   'index.html',
