@@ -1380,7 +1380,7 @@ function pseudoFS(on){vp.classList.toggle('pfs',on);document.body.classList.togg
 $('#fs').onclick=()=>{if(realFS)return document.fullscreenElement?document.exitFullscreen():vp.requestFullscreen();pseudoFS(!vp.classList.contains('pfs'))};
 $('#fsx').onclick=e=>{e.stopPropagation();pseudoFS(false)};
 /* v režimu přes celé okno ovládání klepnutím: vlevo zpět, uprostřed pauza, vpravo dál */
-stage.addEventListener('click',e=>{if(!vp.classList.contains('pfs')||quizOpen)return;const r=vp.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+vp.addEventListener('click',e=>{if(!vp.classList.contains('pfs')||quizOpen||e.target.closest('button,a,.startov,.quizov'))return;const r=vp.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
  hideStart();if(x<.3)prev();else if(x>.7)next();else toggle()});
 $('#bar').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();const g=Math.min(total-1,Math.floor((e.clientX-r.left)/r.width*total));let i=SC.length-1;while(offsets[i]>g)i--;hideStart();goTo(i,g-offsets[i])};
 addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
