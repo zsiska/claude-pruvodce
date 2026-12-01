@@ -197,6 +197,21 @@ th{background:#f3f0e8}
 .viewport.pfs{position:fixed;inset:0;z-index:1000;aspect-ratio:auto;width:100vw;height:100vh;height:100dvh;border-radius:0}
 .viewport.pfs #fsx{display:block;position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:120;width:40px;height:40px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:20px;cursor:pointer}
 body.pfs-on{overflow:hidden}
+/* telefon na výšku: video se otočí na šířku a vyplní celý displej */
+@media (orientation:portrait){
+ .viewport.pfs.rot{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+}
+.viewport.pfs .sub{font-size:clamp(14px,2.1cqw,28px);padding:.4em 1em;bottom:3%}
+.viewport.pfs .startov button{font-size:clamp(15px,2.2cqw,26px)}
+#fsrot{display:none}
+.viewport.pfs #fsrot{display:block;position:absolute;top:max(10px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 50px);z-index:120;height:40px;border-radius:20px;border:0;background:#000a;color:#fff;font-size:14px;padding:0 14px;cursor:pointer}
+@media (orientation:landscape){.viewport.pfs #fsrot{display:none}}
+#taphint{position:absolute;inset:0;z-index:110;display:none;pointer-events:none;color:#fff;font-size:clamp(13px,1.8cqw,22px);font-weight:600}
+#taphint.on{display:grid;grid-template-columns:30% 40% 30%;animation:hintout 3.2s ease forwards}
+#taphint div{display:flex;align-items:center;justify-content:center;text-align:center;background:#0008;border:1px dashed #fff5;padding:10px}
+@keyframes hintout{0%,70%{opacity:1}100%{opacity:0}}
+.startov #fsplay{display:none}
+@media (max-width:900px),(pointer:coarse){.startov #fsplay{display:block}}
 /* malé displeje (telefon na výšku) */
 @media (max-width:640px){
  header p{display:none}
@@ -321,6 +336,7 @@ body.printmode #printdoc{display:block;max-width:190mm;margin:0 auto}
         </div>
         <div class="sub" id="sub">Stiskni ▶ pro spuštění průvodce.</div>
         <div class="startov" id="startov">
+          <button id="fsplay">⛶ Přehrát na celou obrazovku</button>
           <button id="startbtn">▶ Spustit průvodce</button>
           <button id="resumebtn" class="alt" style="display:none"></button>
           <button id="teststart" class="alt">📝 Rovnou do testu (klikací, hned vyhodnocený)</button>
@@ -328,6 +344,8 @@ body.printmode #printdoc{display:block;max-width:190mm;margin:0 auto}
         </div>
         <div class="quizov" id="quizov"></div>
         <button id="fsx" title="Zavřít celou obrazovku">✕</button>
+        <button id="fsrot" title="Otočit video">↻ Otočit</button>
+        <div id="taphint"><div>◀ klepni<br>zpět</div><div>klepni<br>pauza / přehrát</div><div>klepni ▶<br>dál</div></div>
       </div>
       <div class="controls">
         <button id="prev" title="Krok zpět (←)">⏮</button>
@@ -1376,11 +1394,20 @@ $('#voice').onclick=()=>{voiceOn=!voiceOn;if(!voiceOn&&'speechSynthesis' in wind
 $('#speed').onchange=e=>{speed=+e.target.value;if(playing)goTo(si,st)};
 /* celá obrazovka: skutečná, kde to prohlížeč umí; jinak (iPhone) vlastní přes celé okno */
 const realFS=!!(document.fullscreenEnabled&&vp.requestFullscreen);
-function pseudoFS(on){vp.classList.toggle('pfs',on);document.body.classList.toggle('pfs-on',on);setTimeout(fit,50)}
+let rotOn=true;
+const portrait=()=>matchMedia('(orientation:portrait)').matches;
+function pseudoFS(on){vp.classList.toggle('pfs',on);vp.classList.toggle('rot',on&&rotOn);document.body.classList.toggle('pfs-on',on);setTimeout(fit,60);
+ if(on){scrollTo(0,0);const h=$('#taphint');h.classList.remove('on');void h.offsetWidth;h.classList.add('on')}}
+function enterFS(){if(realFS)return vp.requestFullscreen();pseudoFS(true)}
 $('#fs').onclick=()=>{if(realFS)return document.fullscreenElement?document.exitFullscreen():vp.requestFullscreen();pseudoFS(!vp.classList.contains('pfs'))};
 $('#fsx').onclick=e=>{e.stopPropagation();pseudoFS(false)};
-/* v režimu přes celé okno ovládání klepnutím: vlevo zpět, uprostřed pauza, vpravo dál */
-vp.addEventListener('click',e=>{if(!vp.classList.contains('pfs')||quizOpen||e.target.closest('button,a,.startov,.quizov'))return;const r=vp.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+$('#fsrot').onclick=e=>{e.stopPropagation();rotOn=!rotOn;vp.classList.toggle('rot',rotOn);setTimeout(fit,60)};
+$('#fsplay').onclick=()=>{hideStart();enterFS();playing=true;goTo(0,0)};
+addEventListener('orientationchange',()=>setTimeout(fit,300));
+/* v režimu přes celé okno ovládání klepnutím: vlevo zpět, uprostřed pauza, vpravo dál
+   (u otočeného videa je „vlevo“ nahoře na displeji) */
+vp.addEventListener('click',e=>{if(!vp.classList.contains('pfs')||quizOpen||e.target.closest('button,a,.startov,.quizov'))return;
+ const r=vp.getBoundingClientRect(),rotated=vp.classList.contains('rot')&&portrait(),x=rotated?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width;
  hideStart();if(x<.3)prev();else if(x>.7)next();else toggle()});
 $('#bar').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();const g=Math.min(total-1,Math.floor((e.clientX-r.left)/r.width*total));let i=SC.length-1;while(offsets[i]>g)i--;hideStart();goTo(i,g-offsets[i])};
 addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
