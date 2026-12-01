@@ -1,0 +1,1556 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1a1918">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Průvodce Claude">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Claude – kompletní video průvodce (CZ)</title>
+<style>
+:root{--acc:#d97757;--acc2:#b85c3d;--bg:#1a1918;--paper:#faf9f5;--ink:#29261b;--mute:#6b6a64;--line:#e5e2d9}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:#ece8e1;font-family:"Segoe UI",system-ui,sans-serif}
+header{max-width:1500px;margin:0 auto;padding:22px 20px 6px}
+header h1{margin:0;font-family:Georgia,serif;font-weight:500;font-size:28px}
+header h1 span{color:var(--acc)}
+header p{margin:6px 0 0;color:#a9a49a;font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;max-width:1500px;margin:0 auto;padding:14px 20px 30px}
+@media (max-width:1000px){.layout{grid-template-columns:1fr}}
+.player{background:#000;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0007}
+.viewport{position:relative;aspect-ratio:16/9;overflow:hidden;background:#111;container-type:inline-size}
+.viewport:fullscreen{aspect-ratio:auto;width:100vw;height:100vh}
+.stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:radial-gradient(circle at 15% 0%,#423c35,#1f1e1d 65%);color:var(--ink);overflow:hidden}
+.sub{position:absolute;left:5%;right:5%;bottom:3%;text-align:center;font-size:clamp(13px,1.8cqw,26px);color:#fff;background:#000c;padding:.45em 1em;border-radius:10px;line-height:1.35;z-index:60;min-height:1.8em}
+.startov{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000b;text-align:center;padding:20px}
+.startov button{font-size:clamp(16px,2.4cqw,30px);background:var(--acc);color:#fff;border:0;border-radius:999px;padding:.6em 1.6em;cursor:pointer;font-weight:600}
+.startov button:hover{background:var(--acc2)}
+.startov div{color:#ddd;font-size:clamp(12px,1.4cqw,17px)}
+.controls{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#151413;flex-wrap:wrap}
+.controls button,.controls select{background:#2a2826;color:#eee;border:1px solid #3a3734;border-radius:8px;padding:6px 11px;font-size:15px;cursor:pointer}
+.controls button:hover{background:#38342f}
+#play{background:var(--acc);border-color:var(--acc);min-width:46px}
+.bar{flex:1;min-width:160px;height:8px;background:#333;border-radius:5px;cursor:pointer;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:5px;width:0;transition:width .3s}
+#count{font-size:13px;color:#aaa;min-width:110px;text-align:right}
+#vnote{font-size:12.5px;color:#a9a49a;padding:0 14px 10px;background:#151413}
+.chapters{background:#232120;border-radius:14px;padding:12px;max-height:calc(100vh - 140px);overflow:auto}
+.chapters h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#a9a49a;margin:4px 6px 10px}
+.chapters button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;color:#ddd;padding:8px;border-radius:8px;font-size:14px;cursor:pointer;align-items:flex-start}
+.chapters button:hover{background:#2f2c29}
+.chapters button.act{background:#3a2a22;color:#fff}
+.chapters button b{color:var(--acc);min-width:22px}
+.transcript{max-width:1500px;margin:0 auto;padding:0 20px 60px}
+.transcript details{background:#232120;border-radius:14px;padding:14px 20px}
+.transcript summary{cursor:pointer;font-weight:600}
+.transcript h3{color:var(--acc);font-size:16px;margin:18px 0 6px}
+.transcript ol{margin:0;padding-left:22px;color:#cfcac1;line-height:1.55;font-size:14.5px}
+
+/* ===== mock UI inside stage ===== */
+.chip-top{position:absolute;left:40px;top:16px;color:#f3e9dc;font-size:19px;display:flex;gap:12px;align-items:center}
+.chip-top b{background:var(--acc);color:#fff;border-radius:20px;padding:3px 13px;font-size:14px;font-weight:600}
+.win,.slide{position:absolute;left:40px;top:58px;width:1200px;height:512px;background:var(--paper);border-radius:12px;overflow:hidden;box-shadow:0 20px 60px #0009}
+.win{display:flex;flex-direction:column}
+.slide{padding:26px 36px}
+.slide h1{font-family:Georgia,serif;font-size:29px;margin:0 0 16px;font-weight:500}
+.tbar{height:40px;background:#efece4;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 14px}
+.dots i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#d6d2c6;margin-right:6px}
+.tabs{display:flex;gap:4px;margin:0 auto;background:#e4e0d5;padding:3px;border-radius:9px;transform:translateX(-30px)}
+.tab{padding:4px 18px;border-radius:7px;font-size:14px;color:var(--mute)}
+.tab.act{background:#fff;color:var(--ink);box-shadow:0 1px 2px #0002}
+.body{flex:1;display:flex;min-height:0}
+.side{width:230px;background:#f3f0e8;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.logo{font-weight:600;font-size:17px;padding:2px 10px 10px;color:var(--acc)}
+.sbtn{padding:8px 10px;border-radius:8px;font-weight:600;color:var(--acc2)}
+.sitem,.srecent{padding:6px 10px;border-radius:8px}
+.sitem.act{background:#e6e1d5}
+.srecent{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#9a978e;padding:12px 10px 4px}
+.suser{margin-top:auto;padding:8px 10px;border-radius:8px;display:flex;gap:8px;align-items:center}
+.suser b{width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px}
+.sp{flex:1}
+.main{flex:1;position:relative;padding:20px 30px;overflow:hidden;min-width:0}
+.center{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-top:24px}
+.greet{font-family:Georgia,serif;font-size:30px;text-align:center;margin:18px 0}
+.inputbox{position:relative;background:#fff;border:1px solid #dcd8cc;border-radius:16px;padding:14px 16px 10px;min-height:92px;font-size:16px;box-shadow:0 2px 8px #0000000d}
+.field{background:#fff;border:1px solid #dcd8cc;border-radius:9px;padding:9px 12px;font-size:15px;min-height:40px;margin-bottom:12px}
+.field.tall{min-height:70px}
+.tx{white-space:pre-wrap}
+.ph{color:#a9a69c}
+.tx:not(:empty)+.ph{display:none}
+.ibar{display:flex;align-items:center;gap:8px;margin-top:22px}
+.ic,.chip{border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-size:13px;color:var(--mute);background:#fff}
+.mdl{font-size:13px;color:var(--mute)}
+.sendb{width:32px;height:32px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
+.bub{padding:10px 14px;border-radius:14px;font-size:15px;line-height:1.45;max-width:92%}
+.bub.u{background:#ece8de;align-self:flex-end}
+.bub.a{align-self:flex-start;background:#fff;border:1px solid var(--line)}
+.crumbs{display:flex;gap:10px;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:10px}
+.crumb{padding:4px 10px;border-radius:8px;background:#f0e3d9;color:#7b3d22}
+.crumb.ok{background:#e4efe2;color:#2e5d2a}
+.phead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.phead h2{font-family:Georgia,serif;font-weight:500;margin:0;font-size:26px}
+.pbtn{background:var(--ink);color:#fff;border-radius:9px;padding:8px 14px;font-size:14px;font-weight:600;display:inline-block}
+.gbtn{border:1px solid var(--line);border-radius:9px;padding:8px 14px;font-size:14px;display:inline-block;background:#fff}
+.pbtn.sm,.gbtn.sm{padding:4px 10px;font-size:12.5px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:15px;line-height:1.4}
+.card small{display:block;color:var(--mute);margin-top:6px;font-size:13px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.modal{position:absolute;inset:0;background:#29261b55;align-items:center;justify-content:center}
+.modal.on{display:flex!important}
+.mbox{background:var(--paper);width:520px;border-radius:14px;padding:22px 24px;box-shadow:0 10px 40px #0004}
+.mbox h3{margin:0 0 14px;font-family:Georgia,serif;font-weight:500;font-size:22px}
+.mbox label{font-size:13px;color:var(--mute);display:block;margin-bottom:5px}
+.mact{display:flex;justify-content:flex-end;gap:10px}
+.proj{display:grid;grid-template-columns:1fr 330px;gap:22px;height:100%}
+.pt{font-family:Georgia,serif;font-size:24px;margin-bottom:4px}
+.pleft{display:flex;flex-direction:column;gap:14px}
+.muted{color:#9a978e;font-size:14px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.bh{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:8px}
+.plus{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);display:grid;place-items:center}
+.file{padding:6px 8px;border-radius:7px;background:#f6f4ee;margin-top:5px;font-size:13.5px}
+.small{font-size:13.5px;line-height:1.45;min-height:40px}
+.tag{display:inline-block;border-radius:20px;padding:3px 12px;font-size:13px;font-weight:600;margin-bottom:8px}
+.tag.r{background:#f6dcd6;color:#9b2c1a}.tag.g{background:#dcefd8;color:#2b5e25}
+.q{font-size:17px;line-height:1.5;margin:4px 0}
+.formula{margin-top:18px;align-items:center;gap:8px;font-size:17px;color:var(--mute)}
+.formula.on{display:flex!important}
+.formula span{background:var(--ink);color:#fff;border-radius:8px;padding:7px 12px;font-weight:600;font-size:15px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:20px;height:100%}
+.convo{display:flex;flex-direction:column;gap:12px;justify-content:flex-end;height:100%}
+.art{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{background:#f3f0e8}
+.menu{position:absolute;bottom:52px;left:60px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0002;padding:6px;width:270px;font-size:14px;z-index:5}
+.menu div{padding:8px 10px;border-radius:8px}
+.menu .ddh{font-size:11px;text-transform:uppercase;color:#9a978e;letter-spacing:.06em}
+.dd{position:absolute;top:100%;left:16px;margin-top:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0002;padding:6px;width:380px;font-size:14px;z-index:5}
+.dd div{padding:8px 10px;border-radius:8px}
+.ddh{font-size:11px;text-transform:uppercase;color:#9a978e;letter-spacing:.06em}
+.ddi small{display:block;color:var(--mute);font-size:12px}
+.tree{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-family:Consolas,monospace;font-size:14.5px;line-height:1.75}
+.i1{padding-left:22px}.i2{padding-left:44px}
+.code{font-family:Consolas,monospace;background:#1f1e1d;color:#eae4d8;border-radius:10px;padding:14px 16px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;margin:0}
+.code .k{color:#e8a87c}.code .c{color:#8f8a80}
+.loc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin-bottom:9px;font-size:14px}
+.loc b{display:block;margin-bottom:3px}
+.loc code{font-family:Consolas,monospace;font-size:13px;color:#8a3f22;word-break:break-all}
+.set{display:grid;grid-template-columns:200px 1fr;gap:24px;height:100%}
+.snav div{padding:8px 10px;border-radius:8px;font-size:14px}
+.sbody h3{font-family:Georgia,serif;font-weight:500;font-size:22px;margin:0 0 12px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.mcpbox{position:absolute;left:30px;right:30px;bottom:18px;background:#1f1e1d;color:#eee;border-radius:10px;padding:12px 16px;font-size:14px}
+.mcpbox code{color:#e8a87c}
+.diag{display:flex;flex-direction:column;align-items:center;gap:10px}
+.node{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 16px;font-size:15px;text-align:center}
+.node.main2{background:var(--ink);color:#fff}
+.node.sa{border-color:var(--acc);font-size:13.5px;padding:8px 10px}
+.arrows{font-size:20px;color:var(--acc);letter-spacing:40px}
+.ltbl td{font-size:14px;padding:7px 10px}
+.ltbl td:first-child{font-family:Consolas,monospace;color:#8a3f22;width:52%}
+.tip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4}
+.tip b{display:block;font-size:15px;margin-bottom:4px}
+.kbd{font-family:Consolas,monospace;background:#efece4;border:1px solid #d8d3c6;border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:13px}
+.sum{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:15px}
+.sum b{display:block;color:var(--acc2);margin-bottom:4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.sum span{font-size:18px;font-family:Georgia,serif}
+.big{font-family:Georgia,serif;font-size:26px;text-align:center;margin-top:22px;color:var(--acc2)}
+
+.phr{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:14.5px;line-height:1.35}
+.phr h4{margin:0 0 6px;font-size:16px;color:var(--acc2)}
+.phr div{padding:6px 0;border-bottom:1px dashed #e6e1d5}
+.phr div:last-child{border:0}
+.phr i{font-style:normal;color:var(--mute);font-size:12.5px;display:block}
+.note{background:#1f1e1d;color:#eee;border-radius:10px;padding:10px 16px;font-size:14.5px;margin-top:14px;line-height:1.45}
+.note b{color:#e8a87c}
+.mtbl td,.mtbl th{font-size:14.5px;padding:8px 10px;vertical-align:top}
+.mtbl td:nth-child(2){font-weight:600;white-space:nowrap}
+.mtbl td:nth-child(3){color:#7b3d22}
+.ex{font-size:12.5px;color:#7b3d22;background:#f8efe8;border-radius:7px;padding:6px 8px;margin-top:6px;font-style:italic}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.snav div.act{background:#e6e1d5;font-weight:600}
+.row small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.row .field{margin:0;min-width:230px;min-height:0;padding:6px 10px;font-size:14px}
+.sw{width:38px;height:21px;border-radius:11px;background:#cfcabd;position:relative;flex:none;transition:background .3s}
+.sw::after{content:'';position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .3s;box-shadow:0 1px 2px #0003}
+.sw.on{background:var(--acc)}.sw.on::after{left:19px}
+.rec{font-size:11.5px;color:#2b5e25;background:#dcefd8;border-radius:12px;padding:2px 8px;white-space:nowrap}
+.rec.w{color:#8a4b12;background:#f8e6cf}
+.sbody{overflow:hidden}
+.sbody .row{padding:8px 4px;font-size:14.5px}
+.otbl td,.otbl th{font-size:13px;padding:5px 8px;vertical-align:top}
+.otbl td:first-child{font-weight:600;white-space:nowrap}
+.otbl td:nth-child(2){color:#7b3d22}
+.fld{display:inline-block;align-self:flex-start;font-size:12px;font-weight:700;color:#fff;background:#5b6b8c;border-radius:12px;padding:3px 11px;margin-bottom:2px}
+.art table td,.art table th{font-size:13px;padding:4px 8px}
+#installtip:not(:empty){margin:8px 14px 12px;padding:10px 14px;background:#2a2826;border:1px solid var(--acc);border-radius:10px;color:#eee;font-size:14px;line-height:1.45}
+.phl{outline:4px solid var(--acc)!important;outline-offset:3px;border-radius:8px}
+.controls a{background:#2a2826;color:#eee;border:1px solid #3a3734;border-radius:8px;padding:6px 11px;font-size:15px;text-decoration:none}
+.controls a:hover{background:#38342f}
+.convo.top{justify-content:flex-start}
+.convo.sm .bub{font-size:13.5px;padding:7px 12px;line-height:1.4}
+.fchip{display:inline-block;background:#f0e3d9;color:#7b3d22;border-radius:7px;padding:2px 8px;font-size:12.5px;margin-bottom:4px}
+.log{font-family:Consolas,monospace;font-size:12.5px;background:#f3f0e8;border-radius:8px;padding:8px 12px;line-height:1.65;color:#555}
+.perm{background:#fff;border:2px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:14px}
+.perm .acts{display:flex;gap:8px;margin-top:8px}
+.toolc{font-size:12.5px;color:#555;background:#f3f0e8;border-radius:8px;padding:5px 10px;align-self:flex-start}
+.chk div{padding:3px 0;font-size:13.5px}
+.bars div{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}
+.bars .bl{width:80px}
+.bars i{display:block;height:16px;background:var(--acc);border-radius:4px;flex:none}
+.bars em{font-style:normal;color:var(--mute)}
+.cmp{font-size:14px;line-height:1.45}
+.cmp .lbl{font-size:12px;text-transform:uppercase;color:#9a978e;letter-spacing:.05em;margin-top:8px}
+.cmp .ans{background:#f6f4ee;border-radius:8px;padding:8px 10px;margin-top:4px}
+.chapters .tog{font-size:12.5px;color:var(--acc);padding:2px 8px 6px 40px}
+.chapters .subs{margin:0 0 6px 32px;border-left:2px solid #4a3a30;padding-left:4px}
+.chapters .subs button{font-size:13px;color:#d6cfc4;padding:6px 8px}
+.chapters .subs b{min-width:30px;font-size:12px}
+.startov button.alt{background:#3a3734;font-size:clamp(13px,1.6cqw,20px)}
+.pd-toc div{break-inside:avoid}
+.pd-toc b{color:var(--acc2);display:inline-block;min-width:36px}
+.pd-toc .pd-ex{padding-left:18px;font-size:12.5px;color:#666}
+.pd-h b.ex{background:#5b6b8c}
+/* ===== kvíz ===== */
+.quizov{position:absolute;inset:0;z-index:95;display:none;background:#000d;overflow:auto;padding:0 4% 3%}
+.quizov::before{content:'';display:block;height:3cqw}
+.qbox{background:#faf9f5;color:#222;border-radius:14px;max-width:780px;width:100%;padding:16px 22px;font-size:clamp(12px,1.55cqw,17px);margin:auto;box-sizing:border-box}
+.qh{font-family:Georgia,serif;font-size:1.35em;margin-bottom:6px;color:var(--acc2)}
+.qq{border-top:1px solid #e5e1d8;padding:9px 0}
+.qq p{margin:0 0 6px;font-weight:600}
+.qq button{display:block;width:100%;text-align:left;margin:5px 0;padding:.45em .8em;border:1px solid #d9d4c8;border-radius:8px;background:#fff;cursor:pointer;font:inherit;color:#222}
+.qq button:hover:not(:disabled){border-color:var(--acc);background:#fdf3ee}
+.qq button.ok{background:#e3f3e1;border-color:#5a9a52}
+.qq button.bad{background:#fbe3e0;border-color:#c0504a}
+.qq button:disabled{cursor:default;opacity:1}
+.qw{font-size:.92em;color:#555;margin-top:4px}
+.qres{font-weight:700;margin:8px 0;color:var(--acc2)}
+.qtop{position:sticky;top:0;background:#faf9f5;z-index:2;padding:4px 0 10px;border-bottom:2px solid var(--acc);margin-bottom:6px}
+.qsec{font-family:Georgia,serif;font-size:1.1em;color:var(--acc2);margin:14px 0 2px}
+.qacts{display:flex;gap:8px;flex-wrap:wrap}
+.qacts button{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:.5em 1.2em;cursor:pointer;font:inherit;font-weight:600}
+.qacts button.alt{background:#5f5a52}
+.chapters .qm{margin-left:auto;font-style:normal;font-size:11px;color:#9fd29a;white-space:nowrap;padding-top:2px}
+#quizauto{color:#bbb;font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer}
+.pd-qz{break-inside:avoid;margin:0 0 3mm;font-size:13px;line-height:1.45}
+.pd-qz h3{font-size:15px;margin:5mm 0 1mm;color:var(--acc2)}
+.pd-qz p{margin:2mm 0 1mm;font-weight:600}
+.pd-qz ol{margin:0;padding-left:24px;list-style:lower-alpha}
+.pd-qz li.okk{color:#2b5e25;font-weight:700;background:#e3f3e1;border-radius:4px;padding:0 4px;display:list-item;width:fit-content}
+.pd-why{font-size:12px;color:#555;margin:1mm 0 0 6px}
+.pd-ans div{font-size:12.5px;line-height:1.5;padding:3px 0;border-bottom:1px solid #eee;break-inside:avoid}
+.pd-ans b{color:var(--acc2)}
+/* ===== PDF / tisk ===== */
+#printdoc{display:none;color:#222;font-family:"Segoe UI",system-ui,sans-serif;background:#fff}
+body.printmode{background:#fff}
+body.printmode header,body.printmode .layout,body.printmode .transcript{display:none!important}
+body.printmode #printdoc{display:block;max-width:190mm;margin:0 auto}
+#printdoc *{animation:none!important;transition:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pd-page{break-after:page;page-break-after:always;padding:2mm 0}
+.pd-cover{padding-top:30mm}
+.pd-cover h1{font-family:Georgia,serif;font-weight:500;font-size:40px;margin:6px 0 10px}
+.pd-sub{font-size:16px;color:#555;line-height:1.5;margin:0 0 12mm}
+.pd-toc{columns:2;font-size:14px;line-height:2;padding-left:22px;margin:0}
+.pd-foot{margin-top:14mm;font-size:12px;color:#888}
+.pd-h{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--acc);padding-bottom:6px;margin-bottom:5mm}
+.pd-h b{background:var(--acc);color:#fff;border-radius:20px;padding:3px 12px;font-size:13px;white-space:nowrap}
+.pd-h h2{font-family:Georgia,serif;font-weight:500;font-size:24px;margin:0}
+.pshot{width:180mm;height:101.25mm;position:relative;overflow:hidden;border-radius:8px;margin:0 auto 5mm;box-shadow:0 0 0 1px #ccc}
+.pshot .stage{transform:scale(.5315)}
+.pd-lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#999;margin:0 0 2mm}
+.pd-steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.pd-steps li{counter-increment:s;position:relative;padding:7px 0 7px 40px;font-size:14px;line-height:1.5;border-bottom:1px solid #eee}
+.pd-steps li::before{content:counter(s);position:absolute;left:0;top:7px;width:26px;height:26px;border-radius:50%;background:#f3e3d9;color:var(--acc2);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+@media print{@page{size:A4;margin:12mm}
+ header,.layout,.transcript{display:none!important}
+ html,body{background:#fff!important}
+ #printdoc{display:block!important}}
+
+/* reveal / highlight / cursor */
+.reveal{display:none}
+.reveal.on{display:block;animation:pop .45s ease}
+.gone{display:none!important}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hl{outline:3px solid var(--acc)!important;outline-offset:3px;border-radius:8px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{outline-color:#d9775744}}
+#cursor{position:absolute;left:640px;top:600px;width:30px;height:30px;z-index:50;transition:left .9s cubic-bezier(.5,0,.2,1),top .9s cubic-bezier(.5,0,.2,1);pointer-events:none;filter:drop-shadow(0 2px 3px #0007)}
+#cursor.noanim{transition:none}
+.ripple{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--acc);animation:rip .6s ease-out forwards;z-index:49;pointer-events:none}
+@keyframes rip{from{transform:scale(.2);opacity:1}to{transform:scale(1.6);opacity:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>✳</span> Claude – kompletní video průvodce</h1>
+  <p>Menu a optimální nastavení, výběr modelu, rychlé dotazy, projekty, tajná slova pro přesnou práci, nápady na využití, práce se složkami, skilly, agenti, konektory a vychytávky. Ovládání: mezerník = pauza, šipky ← → = krok zpět/vpřed, F = celá obrazovka, 📥 PDF = všechny kapitoly s obrazovkami ke stažení. 🎬 Příklady práce rozklikneš v seznamu kapitol vpravo. 🧠 Kvíz se nabídne na konci každé kapitoly (Q = otevřít kvíz).</p>
+</header>
+
+<div class="layout">
+  <div>
+    <div class="player">
+      <div class="viewport" id="vp">
+        <div class="stage" id="stage">
+          <div id="scene"></div>
+          <svg id="cursor" viewBox="0 0 24 24"><path d="M3 2 L3 20 L8 15.5 L11.5 22.5 L14.5 21 L11 14 L18 14 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="sub" id="sub">Stiskni ▶ pro spuštění průvodce.</div>
+        <div class="startov" id="startov">
+          <button id="startbtn">▶ Spustit průvodce</button>
+          <button id="resumebtn" class="alt" style="display:none"></button>
+          <button id="teststart" class="alt">📝 Rovnou do testu (klikací, hned vyhodnocený)</button>
+          <div id="startinfo"></div>
+        </div>
+        <div class="quizov" id="quizov"></div>
+      </div>
+      <div class="controls">
+        <button id="prev" title="Krok zpět (←)">⏮</button>
+        <button id="play" title="Přehrát / pauza (mezerník)">▶</button>
+        <button id="next" title="Krok vpřed (→)">⏭</button>
+        <div class="bar" id="bar"><i id="barfill"></i></div>
+        <span id="count"></span>
+        <button id="voice" title="Hlas zapnout/vypnout">🔊</button>
+        <select id="speed" title="Rychlost">
+          <option value="0.8">0,8×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option>
+        </select>
+        <button id="quizbtn" title="Kvíz k této kapitole (Q)">🧠 Kvíz</button>
+        <button id="testbtn" title="Celý test ze všech kapitol (T)">📝 Test</button>
+        <label id="quizauto" title="Na konci každé kapitoly zastavit a nabídnout kvíz"><input type="checkbox" id="quizchk"> kvíz po kapitole</label>
+        <button id="fs" title="Celá obrazovka (F)">⛶</button>
+        <a id="pdfdl" href="Claude_pruvodce.pdf" download title="Stáhnout hotové PDF (musí ležet vedle tohoto souboru)">📥 PDF</a>
+        <button id="printbtn" title="Vytvořit PDF znovu: Tisk → Uložit jako PDF">🖨 Tisk / PDF</button>
+      </div>
+      <div id="vnote"></div>
+      <div id="installtip"></div>
+    </div>
+  </div>
+  <aside class="chapters"><h2>Kapitoly</h2><div id="chlist"></div></aside>
+</div>
+
+<div class="transcript">
+  <details><summary>📄 Celý přepis průvodce (pro čtení a tisk)</summary><div id="tr"></div></details>
+  <p style="color:#8a857c;font-size:12.5px;margin:14px 4px 0">Neoficiální návod v češtině. Claude je produkt společnosti Anthropic; tento průvodce není produktem Anthropic ani s ní není spojen. Obrazovky jsou zjednodušené ilustrace.</p>
+</div>
+<div id="printdoc"></div>
+
+<script>
+/* ================= stavební bloky obrazovek ================= */
+function chatSide(a){return `<div class="side"><div class="logo">✳ Claude</div>
+<div id="newchat" class="sbtn">＋ Nový chat</div>
+<div class="sitem">🔍 Hledat</div>
+<div class="sitem ${a==='chats'?'act':''}">💬 Chaty</div>
+<div id="projects" class="sitem ${a==='projects'?'act':''}">📁 Projekty</div>
+<div class="sitem">🧩 Artefakty</div>
+<div class="slabel">Nedávné</div>
+<div class="srecent">Recept na svíčkovou</div><div class="srecent">Shrnutí nájemní smlouvy</div><div class="srecent">Plán dovolené v Itálii</div><div class="srecent">Dopis na úřad</div>
+<div id="settings" class="suser"><b>✳</b> Tvůj účet <span class="sp"></span>⚙</div></div>`}
+function codeSide(){return `<div class="side"><div class="logo">✳ Claude Code</div>
+<div id="newsession" class="sbtn">＋ Nová relace</div>
+<div class="slabel">Relace</div>
+<div class="srecent">📂 Přepisy – přehled</div><div class="srecent">📂 Web – oprava formuláře</div><div class="srecent">📂 Faktury – export</div>
+<div class="slabel">Další</div><div class="sitem">⏰ Naplánované úlohy</div>
+<div id="settings" class="suser"><b>✳</b> Tvůj účet <span class="sp"></span>⚙</div></div>`}
+function coworkSide(){return `<div class="side"><div class="logo">✳ Claude Cowork</div>
+<div class="sbtn">＋ Nový úkol</div>
+<div class="slabel">Úkoly</div><div class="srecent">🗂 Úklid složky Stažené</div><div class="srecent">📑 Faktury do tabulky</div><div class="srecent">🖼 Zmenšení fotek na web</div>
+<div class="slabel">Další</div><div class="sitem">⏰ Naplánované</div>
+<div id="settings" class="suser"><b>✳</b> Tvůj účet <span class="sp"></span>⚙</div></div>`}
+function win(main,o={}){const m=o.mode||'chat';return `<div class="win"><div class="tbar"><span class="dots"><i></i><i></i><i></i></span>
+<div class="tabs"><span id="tabChat" class="tab ${m==='chat'?'act':''}">Chat</span><span id="tabCowork" class="tab ${m==='cowork'?'act':''}">Cowork</span><span id="tabCode" class="tab ${m==='code'?'act':''}">Code</span></div></div>
+<div class="body">${m==='code'?codeSide():m==='cowork'?coworkSide():chatSide(o.a)}<div class="main">${main}</div></div></div>`}
+function slide(inner){return `<div class="slide">${inner}</div>`}
+const input=(id,ph,extra='')=>`<div id="${id}" class="inputbox"><span class="tx"></span><span class="ph">${ph}</span><div class="ibar">${extra||'<span class="ic">＋</span><span class="ic">⚙</span><span class="sp"></span><span class="mdl">Model ▾</span>'}<span id="${id}send" class="sendb">↑</span></div></div>`;
+
+/* ================= kapitoly ================= */
+const SC=[];
+const scene=(title,html,steps)=>SC.push({title,html,steps});
+
+/* 1 */
+scene('Úvod: tři režimy Clauda', win(`<div class="center"><div class="greet">✳ Tři režimy Clauda</div>
+<div class="grid3"><div id="cChat" class="card">💬 <b>Chat</b><small>dotazy, psaní textů, nápady, projekty s dokumenty</small></div>
+<div id="cCowork" class="card">🤝 <b>Cowork</b><small>Claude samostatně pracuje se soubory a úkoly v počítači</small></div>
+<div id="cCode" class="card">⌨️ <b>Code</b><small>práce ve složce na disku: soubory, skripty, weby, automatizace</small></div></div></div>`,{a:'chats'}),[
+ {text:'Vítej! Tento průvodce ti ukáže, jak s Claudem pracovat efektivně – od rychlých dotazů až po velké projekty se soubory.'},
+ {text:'Nahoře v aplikaci přepínáš režimy. Chat je pro běžné konverzace, dotazy, psaní textů a projekty s dokumenty.',target:'#tabChat',hl:'#cChat'},
+ {text:'Cowork nechá Clauda samostatně pracovat na delších úkolech se soubory v tvém počítači.',target:'#tabCowork',hl:'#cCowork'},
+ {text:'Code je pro práci ve složkách na disku – Claude soubory čte, vytváří a upravuje přímo tam.',target:'#tabCode',hl:'#cCode'},
+ {text:'Poznámka: názvy tlačítek se mohou podle verze aplikace mírně lišit, princip ale zůstává stejný.'}
+]);
+
+/* ===== MENU A NASTAVENÍ ===== */
+const SNAV=[['gen','Obecné'],['acc','Účet'],['pri','Soukromí'],['bil','Fakturace'],['use','Využití'],['cap','Funkce (Capabilities)'],['con','Konektory'],['cc','Claude Code']];
+const setWin=(act,body)=>win(`<div class="set"><div class="snav"><div class="ddh" style="padding:4px 10px 8px">⚙ Nastavení</div>${SNAV.map(([k,t])=>`<div id="sn_${k}" class="${k===act?'act':''}">${t}</div>`).join('')}</div><div class="sbody">${body}</div></div>`,{a:'chats'});
+const sw=(id,on)=>`<span id="${id}" class="sw ${on?'on':''}"></span>`;
+
+scene('Menu aplikace: co kde najdeš', win(`<div class="center" style="padding-top:4px"><div class="greet" style="margin:10px 0">✳ Dobré ráno</div>
+${input('inpx','Napiš zprávu…',`<span id="xplus" class="ic">＋</span><span id="xtools" class="ic">⚙ Nástroje</span><span class="sp"></span><span id="xmodel" class="chip">Sonnet 5.5 ▾</span>
+<div id="xpm" class="reveal dd" style="top:auto;bottom:100%;margin:0 0 6px;width:360px"><div class="ddh">＋ Přidat</div><div class="ddi">📎 Nahrát soubor nebo fotku<small>PDF, Word, Excel, obrázky</small></div><div class="ddi">📷 Snímek obrazovky</div><div class="ddi">📁 Přidat do projektu</div><div class="ddi">🔌 Obsah z připojené služby (Drive, GitHub…)</div></div>
+<div id="xtm" class="reveal dd" style="top:auto;bottom:100%;margin:0 0 6px;left:60px;width:400px"><div class="ddh">Nástroje</div><div class="ddi">🌐 Hledání na webu<small>aktuální informace se zdroji</small></div><div class="ddi">🔎 Research<small>důkladný průzkum mnoha zdrojů (trvá déle)</small></div><div class="ddi">💭 Rozšířené přemýšlení</div><div class="ddi">✍️ Styl odpovědí<small>Normální, Stručný, Vysvětlující, Formální, vlastní</small></div><div class="ddi">🔌 Konektory pro tento chat</div></div>`)}</div>
+<div id="xum" class="reveal menu" style="left:12px;bottom:12px"><div class="ddh">tvůj účet · plán Pro</div><div id="xset">⚙ Nastavení</div><div>🌐 Jazyk</div><div>❓ Nápověda</div><div>⭐ Změnit plán</div><div>💻 Stáhnout aplikace</div><div>↪ Odhlásit se</div></div>`,{a:'chats'}),[
+ {text:'Než se pustíme do nastavení, projdeme celé menu. Vlevo je postranní panel – tvoje hlavní navigace.',hl:'.side'},
+ {text:'Nový chat založí čistou konverzaci mimo projekty. Hledat najde cokoli ve tvých starších chatech.',target:'#newchat'},
+ {text:'Chaty jsou celá historie konverzací. Projekty jsou složky s podklady a instrukcemi. Artefakty jsou všechny vytvořené dokumenty, grafy a aplikace.',target:'#projects'},
+ {text:'Pod tím jsou nedávné chaty. Přes tři tečky u chatu ho přejmenuješ, přesuneš do projektu, připneš nebo smažeš.',hl:'.srecent'},
+ {text:'Nahoře přepínáš režimy Chat, Cowork a Code – podle toho, jestli si chceš povídat, nebo nechat Clauda pracovat se soubory.',target:'#tabChat',hl:'.tabs'},
+ {text:'Tlačítko plus u pole pro zprávu přidá soubor, fotku, snímek obrazovky nebo obsah z připojené služby.',target:'#xplus',show:'#xpm'},
+ {text:'Nástroje: hledání na webu, Research, rozšířené přemýšlení, styl odpovědí a konektory pro tento chat.',target:'#xtools',hide:'#xpm',show:'#xtm'},
+ {text:'Vpravo vybíráš model. Který kdy použít, ukážeme v kapitolách o modelech.',target:'#xmodel',hide:'#xtm'},
+ {text:'A nejdůležitější: vlevo dole je tvůj účet. Kliknutím otevřeš menu s Nastavením, jazykem, nápovědou, plánem a odhlášením.',target:'#settings',show:'#xum'},
+ {text:'Klikni na Nastavení – tam si Clauda přizpůsobíš. To je další kapitola.',target:'#xset',hl:'#xset'}
+]);
+
+scene('Nastavení: profil a osobní preference', setWin('gen',`<div id="pg1"><h3>Obecné → Profil</h3>
+<div class="row" id="pf1"><div>Celé jméno<small>jen pro účet a faktury</small></div><span class="sp"></span><span class="field">Tvoje jméno</span></div>
+<div class="row" id="pf2"><div>Jak tě má Claude oslovovat<small>stačí křestní jméno nebo přezdívka</small></div><span class="sp"></span><span class="field">Křestní jméno</span></div>
+<div class="row" id="pf3"><div>Čemu se věnuješ<small>obor tvé práce</small></div><span class="sp"></span><span class="chip">Administrativa a kancelář ▾</span></div>
+<div style="font-size:14.5px;margin:10px 4px 6px">Osobní preference <span class="rec">nejdůležitější nastavení</span></div>
+<div id="pf4t" class="field tall" style="min-height:96px;font-size:14px"><span class="tx"></span><span class="ph">Co má Claude zohlednit ve všech odpovědích…</span></div></div>
+<div id="pg2" class="reveal"><h3>Obecné → Vzhled a oznámení</h3>
+<div class="row" id="ap1"><div>Barevný režim<small>světlý, tmavý, podle systému</small></div><span class="sp"></span><span class="rec">doporučeno</span><span class="chip">Podle systému ▾</span></div>
+<div class="row" id="ap2"><div>Písmo v chatu<small>výchozí, systémové, pro dyslektiky</small></div><span class="sp"></span><span class="chip">Výchozí ▾</span></div>
+<div class="row" id="ap4"><div>Jazyk rozhraní<small>v menu účtu → Jazyk; Claude odpovídá česky i při anglickém rozhraní</small></div><span class="sp"></span><span class="chip">Podle prohlížeče ▾</span></div>
+<div class="row" id="ap3"><div>Oznámit dokončenou odpověď<small>hodí se u dlouhých úloh (Research, Code, Cowork)</small></div><span class="sp"></span><span class="rec">zapnout</span>${sw('nt1')}</div></div>`),[
+ {text:'Otevři Nastavení. První sekce Obecné obsahuje profil – to, co Claude ví o tobě v každém chatu.',target:'#sn_gen'},
+ {text:'Celé jméno slouží jen pro účet. Oslovení určuje, jak ti bude Claude říkat.',hl:'#pf1,#pf2'},
+ {text:'Čemu se věnuješ: vyber obor své práce. Proč? Claude pak volí vhodné příklady a odbornou úroveň.',target:'#pf3',hl:'#pf3'},
+ {text:'Nejsilnější nastavení jsou osobní preference. Platí pro každý chat, takže je nemusíš pořád opakovat.',type:['#pf4t','Odpovídej česky. Piš stručně a věcně: nejdřív závěr, pak podrobnosti. Používej odrážky a tabulky, kde pomohou. Když něco nevíš jistě, řekni to a nedomýšlej si. U faktů, čísel a zákonů uveď zdroj. Před delší prací se zeptej na nejasnosti.']},
+ {text:'Proč právě tohle? Jazyk, délka, struktura, přiznání nejistoty a zdroje ovlivní každou odpověď. Jednorázové věci sem nepiš – ty patří do konkrétního chatu nebo projektu.',hl:'#pf4t'},
+ {text:'Níže je vzhled. Režim podle systému šetří oči večer, písmo pro dyslektiky usnadní čtení dlouhých textů.',hide:'#pg1',show:'#pg2',hl:'#ap1,#ap2'},
+ {text:'Jazyk rozhraní změníš v menu účtu. I když je rozhraní anglicky, Claude ti odpoví česky, protože česky píšeš.',hl:'#ap4'},
+ {text:'Zapni oznámení o dokončené odpovědi. U dlouhých úloh můžeš mezitím dělat něco jiného a aplikace se ozve.',show:'#nt1',hl:'#ap3'}
+]);
+
+scene('Nastavení: paměť, funkce a styly', setWin('cap',`<div id="cp1"><h3>Funkce (Capabilities)</h3>
+<div class="row" id="cm1"><div>🧠 Hledat v minulých chatech a navazovat na ně<small>Claude si dohledá, co už jste spolu řešili</small></div><span class="sp"></span><span class="rec">zapnout</span>${sw('sw1')}</div>
+<div class="row" id="cm2"><div>🧠 Vytvářet paměť z historie chatů<small>pamatuje si tvé projekty, zvyklosti a preference</small></div><span class="sp"></span><span class="rec">zapnout</span>${sw('sw2')}</div>
+<div class="row" id="cm3"><div>🧩 Artefakty<small>dokumenty, grafy a aplikace v panelu vedle chatu</small></div><span class="sp"></span><span class="rec">zapnout</span>${sw('sw3')}</div>
+<div class="row" id="cm4"><div>📊 Spouštění kódu a vytváření souborů<small>skutečné soubory Excel, Word, PowerPoint, PDF a výpočty</small></div><span class="sp"></span><span class="rec">zapnout</span>${sw('sw4')}</div>
+<div class="row" id="cm5"><div>🛠 Skilly<small>hotové (Excel, Word, PDF…) i vlastní nahrané</small></div><span class="sp"></span><span class="gbtn sm">Spravovat</span></div></div>
+<div id="cp2" class="reveal"><h3>Styl odpovědí (v chatu: Nástroje → Styl)</h3>
+<div class="three" style="margin-bottom:12px"><div class="tip"><b>Normální</b>výchozí, vyvážené odpovědi</div><div class="tip"><b>Stručný</b>krátce, k věci – rychlé dotazy</div><div class="tip"><b>Vysvětlující</b>krok za krokem – učení</div><div class="tip"><b>Formální</b>úřední dopisy, smlouvy</div><div id="cst" class="tip" style="grid-column:span 2"><b>＋ Vlastní styl</b>vlož ukázku svého textu (např. 2–3 e-maily) a Claude začne psát jako ty</div></div>
+<div id="cinc" class="note"><b>👻 Anonymní chat:</b> ikonka vpravo nahoře u nového chatu. Neukládá se do historie ani do paměti – pro citlivá nebo jednorázová témata.</div></div>`),[
+ {text:'V sekci Funkce zapínáš, co Claude smí a umí. Proč je to důležité? Vypnutá funkce znamená, že ji Claude nepoužije, ani když by pomohla.',target:'#sn_cap'},
+ {text:'Paměť: Claude navazuje na předchozí chaty a pamatuje si tvé projekty a zvyklosti. Doporučuji zapnout – nebudeš muset pořád vysvětlovat souvislosti.',show:'#sw1,#sw2',hl:'#cm1,#cm2'},
+ {text:'Co si Claude pamatuje, zjistíš otázkou „Co si o mně pamatuješ?“. Paměť si v tomto nastavení můžeš prohlédnout, upravit i smazat.'},
+ {text:'Artefakty nech zapnuté – bez nich nevzniknou dokumenty, grafy a malé aplikace v panelu vedle chatu.',show:'#sw3',hl:'#cm3'},
+ {text:'Spouštění kódu a vytváření souborů: Claude pak vyrobí skutečný Excel, Word, PowerPoint nebo PDF a spočítá data přesně, ne odhadem.',show:'#sw4',hl:'#cm4'},
+ {text:'Skilly: tady zapneš hotové dovednosti a nahraješ vlastní. Podrobně o nich v kapitole Skilly.',hl:'#cm5'},
+ {text:'Styl odpovědí volíš přímo v chatu přes Nástroje. Stručný na rychlovky, Vysvětlující na učení, Formální na úřední texty.',hide:'#cp1',show:'#cp2'},
+ {text:'Nejlepší je vlastní styl: vlož dva tři své e-maily a Claude začne psát tvým tónem.',hl:'#cst'},
+ {text:'Když nechceš, aby se něco uložilo do paměti, použij anonymní chat. Neukládá se do historie ani do paměti.',hl:'#cinc'}
+]);
+
+scene('Nastavení: soukromí, účet a limity', setWin('pri',`<div id="sp1"><h3>Soukromí</h3>
+<div class="row" id="pr1"><div>Pomáhat zlepšovat Clauda<small>smí se tvé chaty použít k trénování modelů?</small></div><span class="sp"></span><span class="rec w">u citlivých dat vypnout</span>${sw('swp',true)}</div>
+<div class="row" id="pr2"><div>Export dat<small>stáhne všechny tvé chaty – záloha</small></div><span class="sp"></span><span class="gbtn sm">Exportovat</span></div>
+<div class="row" id="pr3"><div>Sdílené chaty<small>přehled chatů sdílených odkazem</small></div><span class="sp"></span><span class="gbtn sm">Spravovat</span></div>
+<div class="row" id="pr4"><div>Metadata o poloze<small>přibližná poloha pro místní odpovědi</small></div><span class="sp"></span>${sw('swl')}</div></div>
+<div id="sp2" class="reveal"><h3>Účet</h3>
+<div class="row"><div>Odhlásit ze všech zařízení<small>po přihlášení na cizím počítači</small></div><span class="sp"></span><span class="gbtn sm">Odhlásit</span></div>
+<div class="row"><div>Smazat účet<small>nevratné – nejdřív si udělej export dat</small></div><span class="sp"></span><span class="gbtn sm" style="color:#9b2c1a">Smazat</span></div></div>
+<div id="sp3" class="reveal"><h3>Fakturace</h3>
+<div class="row"><div><b>Plán Pro</b><small>vyšší limity, Opus, projekty, Code a Cowork</small></div><span class="sp"></span><span class="gbtn sm">Změnit plán</span></div>
+<div class="row"><div>Faktury a platební údaje<small>stažení faktur, změna karty</small></div><span class="sp"></span><span class="gbtn sm">Spravovat</span></div></div>
+<div id="sp4" class="reveal"><h3>Využití</h3>
+<div class="bars" id="usb"><div><span class="bl">Relace</span><i style="width:260px"></i><em>62 % · obnoví se za 1 h 40 min</em></div><div><span class="bl">Týden</span><i style="width:130px"></i><em>31 % · obnoví se v pondělí</em></div><div><span class="bl">Opus</span><i style="width:90px"></i><em>22 % týdenního limitu</em></div></div>
+<div class="note"><b>Tip:</b> když limit dochází, přepni na Sonnet nebo Haiku a začni nový chat – dlouhé chaty spotřebují víc.</div></div>`),[
+ {text:'Sekce Soukromí: tady rozhoduješ, co se děje s tvými daty.',target:'#sn_pri'},
+ {text:'Přepínač „Pomáhat zlepšovat Clauda“ určuje, zda se tvé chaty smí použít k trénování. Pracuješ s citlivými, osobními nebo firemními daty? Vypni ho.',hl:'#pr1'},
+ {text:'Export dat stáhne všechny tvé chaty – dobrá záloha. Ve sdílených chatech zruš odkazy, které už nepotřebuješ.',hl:'#pr2,#pr3'},
+ {text:'Účet: odhlášení ze všech zařízení se hodí po přihlášení na cizím počítači. Smazání účtu je nevratné.',target:'#sn_acc',hide:'#sp1',show:'#sp2'},
+ {text:'Fakturace ukazuje tvůj plán. Vyšší plán znamená vyšší limity a víc funkcí.',target:'#sn_bil',hide:'#sp2',show:'#sp3'},
+ {text:'Využití ukazuje, kolik limitu zbývá a kdy se obnoví. Když dochází, přepni na menší model a začni nový chat.',target:'#sn_use',hide:'#sp3',show:'#sp4',hl:'#usb'}
+]);
+
+scene('Nastavení aplikace a Claude Code', slide(`<h1>💻 Aplikace pro počítač a Claude Code</h1>
+<div class="two"><div>
+<div id="d1" class="loc"><b>⚡ Rychlé okno klávesovou zkratkou</b>Zavoláš Clauda odkudkoli, i nad jinou aplikací. <span class="rec">zapnout</span></div>
+<div id="d2" class="loc"><b>🔌 Rozšíření (Extensions)</b>Nástroje přidané jedním klikem, např. práce se soubory nebo aplikacemi v počítači. Instaluj jen ověřené.</div>
+<div id="d3" class="loc"><b>🖱 Ovládání počítače a prohlížeče</b>Claude smí klikat jen v aplikacích, které povolíš. <span class="rec w">povolovat po jedné</span></div>
+<div id="d4" class="loc"><b>⌨️ Claude Code v aplikaci</b>Výchozí režim oprávnění, oznámení, zabránit uspání při dlouhé práci.</div></div>
+<div><div class="muted" style="margin-bottom:6px">Osobní nastavení Claude Code: <code>~/.claude/settings.json</code></div>
+<pre id="d5" class="code">{
+  <span class="k">"model"</span>: "sonnet",
+  <span class="k">"permissions"</span>: {
+    <span class="k">"defaultMode"</span>: "default",
+    <span class="k">"allow"</span>: ["Read", "Bash(git status)"],
+    <span class="k">"deny"</span>:  ["Read(./.env)", "Bash(rm -rf *)"]
+  }
+}</pre>
+<div id="d6" class="reveal note"><b>Příkazy v Code:</b> /model – změna modelu · /config – nastavení · /permissions – co smí bez ptaní · /memory – úprava CLAUDE.md · /init – založí CLAUDE.md</div></div></div>`),[
+ {text:'Aplikace pro počítač má vlastní nastavení. Zapni rychlé okno – Clauda pak zavoláš klávesovou zkratkou nad čímkoli.',hl:'#d1'},
+ {text:'Rozšíření přidají nástroje jedním klikem. Instaluj jen ta, kterým důvěřuješ – dostanou přístup k tvému počítači.',hl:'#d2'},
+ {text:'Ovládání počítače a prohlížeče povoluj po jednotlivých aplikacích. Proč? Claude pak nemůže sáhnout tam, kam nechceš.',hl:'#d3'},
+ {text:'Pro Claude Code nastavíš výchozí režim oprávnění a oznámení. U dlouhé práce se hodí zabránit uspání počítače.',hl:'#d4'},
+ {text:'Claude Code si nastavení čte ze souboru settings.json. Povolené akce běží bez ptaní, zakázané nikdy – například čtení souboru s hesly.',hl:'#d5'},
+ {text:'Přímo v Code nastavuješ příkazy: lomítko model, config, permissions, memory a init.',show:'#d6',hl:'#d6'}
+]);
+
+scene('Optimální nastavení – tahák', slide(`<h1>✅ Optimální nastavení – tahák</h1>
+<table class="otbl">
+<tr><th>Nastavení</th><th>Doporučení</th><th>Proč</th></tr>
+<tr id="o1"><td>Profil</td><td>oslovení + obor práce</td><td>vhodná odborná úroveň a příklady</td></tr>
+<tr id="o2"><td>Osobní preference</td><td>česky, stručně, závěr první, přiznat nejistotu, zdroje</td><td>platí v každém chatu, nemusíš opakovat</td></tr>
+<tr id="o3"><td>Paměť</td><td>zapnout; citlivé věci v anonymním chatu</td><td>Claude zná souvislosti tvé práce</td></tr>
+<tr id="o4"><td>Artefakty, kód a soubory</td><td>zapnout</td><td>skutečné soubory, grafy a přesné výpočty</td></tr>
+<tr id="o5"><td>Styl</td><td>Normální; vlastní styl z ukázky textu</td><td>texty zní jako ty</td></tr>
+<tr id="o6"><td>Model</td><td>Sonnet výchozí, Opus na těžké věci</td><td>rovnováha rychlosti, kvality a limitů</td></tr>
+<tr id="o7"><td>Hledání na webu</td><td>zapínat u aktuálních témat</td><td>čerstvé informace se zdroji</td></tr>
+<tr id="o8"><td>Trénování na chatech</td><td>vypnout u citlivých dat</td><td>kontrola nad tvými daty</td></tr>
+<tr id="o9"><td>Konektory a rozšíření</td><td>jen služby, které opravdu používáš</td><td>méně rizika, přehlednost</td></tr>
+<tr id="o10"><td>Oznámení</td><td>zapnout</td><td>dlouhé úlohy tě nezdrží</td></tr>
+<tr id="o11"><td>Claude Code</td><td>plán u velkých změn, zákaz citlivých souborů</td><td>bezpečná práce se složkami</td></tr>
+</table>`),[
+ {text:'Na závěr tahák optimálního nastavení. Profil a osobní preference nastav hned – ovlivní každou odpověď.',hl:'#o1,#o2'},
+ {text:'Zapni paměť, artefakty a vytváření souborů. Citlivé věci řeš v anonymním chatu.',hl:'#o3,#o4'},
+ {text:'Vytvoř si vlastní styl a jako výchozí model používej Sonnet. Na těžké úkoly přepni na Opus.',hl:'#o5,#o6'},
+ {text:'Hledání na webu zapínej u aktuálních témat. U citlivých dat vypni trénování.',hl:'#o7,#o8'},
+ {text:'Připoj jen služby, které používáš, zapni oznámení a v Claude Code začínej velké změny plánem.',hl:'#o9,#o10,#o11'}
+]);
+
+/* MODEL A */
+scene('Jaký model vybrat – kde se přepíná', win(`<div class="center"><div class="greet">✳ Na čem dnes pracujeme?</div>
+${input('inpm','Napiš zprávu…',`<span class="ic">＋</span><span id="think" class="ic">💭 Rozšířené přemýšlení</span><span class="sp"></span><span id="mchip" class="chip">Sonnet 5.5 ▾</span>
+<div id="mdd" class="reveal dd" style="left:auto;right:0;top:auto;bottom:100%;margin:0 0 6px;width:430px">
+<div class="ddh">Model</div>
+<div id="mo" class="ddi">🧠 Opus 5.5<small>nejchytřejší – složité a důležité úkoly</small></div>
+<div id="ms" class="ddi">⚖️ Sonnet 5.5<small>vyvážený – každodenní práce</small></div>
+<div id="mh" class="ddi">⚡ Haiku 5.5<small>nejrychlejší – jednoduché a hromadné úkoly</small></div>
+<div class="ddi" style="color:#9a978e">Další modely…</div></div>`)}</div>`,{a:'chats'}),[
+ {text:'Než začneš, vyplatí se vědět, jaký model zvolit. Model vybíráš vpravo dole u pole pro zprávu.',target:'#mchip',show:'#mdd'},
+ {text:'Opus je nejchytřejší: složité úvahy, dlouhé smlouvy, strategie, náročný kód a finální kontrola důležitých věcí. Je pomalejší a rychleji čerpá limity.',hl:'#mo'},
+ {text:'Sonnet je vyvážený a rychlý. Ideální výchozí volba na e-maily, dokumenty, shrnutí, analýzy i většinu práce v Code.',hl:'#ms'},
+ {text:'Haiku je nejrychlejší a nejúspornější: krátké dotazy, opravy pravopisu, překlady vět a hromadné jednoduché úkoly.',hl:'#mh'},
+ {text:'Rozšířené přemýšlení nechá model před odpovědí důkladně přemýšlet. Hodí se na matematiku, logiku, plánování a těžká rozhodnutí. Podle verze ho najdeš u nástrojů nebo u výběru modelu.',target:'#think',hide:'#mdd'},
+ {text:'V nabídce můžeš vidět i další modely – krátký popis je vždy přímo u nich. V Code navíc nastavuješ úsilí (effort): vyšší úsilí znamená důkladnější, ale pomalejší práci.'}
+]);
+
+/* MODEL B */
+scene('Jaký model pro jakou práci', slide(`<h1>🧠 Jaký model pro jakou práci</h1>
+<table class="mtbl">
+<tr><th>Typ práce</th><th>Model</th><th>Příklad zadání</th></tr>
+<tr id="mr1"><td>Rychlé dotazy, pravopis, překlad vět, třídění, hromadné jednoduché úkoly</td><td>⚡ Haiku</td><td><i>„Oprav pravopis v tomto textu.“</i></td></tr>
+<tr id="mr2"><td>E-maily, dokumenty, shrnutí, běžná analýza, většina práce v Code</td><td>⚖️ Sonnet</td><td><i>„Shrň přepis porady do zápisu.“</i></td></tr>
+<tr id="mr3"><td>Složité úvahy, dlouhé smlouvy, strategie, velké projekty, těžký kód, finální kontrola</td><td>🧠 Opus</td><td><i>„Najdi rizika v této 40stránkové smlouvě.“</i></td></tr>
+<tr id="mr4"><td>Matematika, logika, plánování, těžká rozhodnutí</td><td>+ 💭 Přemýšlení</td><td><i>„Porovnej 3 hypotéky a doporuč jednu.“</i></td></tr>
+<tr id="mr5"><td>Aktuální informace, ceny, zákony, novinky</td><td>+ 🌐 Web / Research</td><td><i>„Jaké jsou letošní limity paušální daně? Uveď zdroje.“</i></td></tr>
+</table>
+<div id="mtip" class="reveal note"><b>Zlaté pravidlo:</b> začni Sonnetem. Když výsledek nestačí, přepni na Opus a zprávu pošli znovu (ikona tužky). Haiku na rychlovky.</div>`),[
+ {text:'Tady je přehled. Na rychlé a jednoduché věci stačí Haiku – odpoví hned a šetří limity.',hl:'#mr1'},
+ {text:'Na běžnou každodenní práci je nejlepší Sonnet.',hl:'#mr2'},
+ {text:'Na složité, dlouhé a důležité úkoly sáhni po Opusu.',hl:'#mr3'},
+ {text:'Na logiku a výpočty přidej rozšířené přemýšlení, na aktuální informace hledání na webu nebo Research.',hl:'#mr4,#mr5'},
+ {text:'Zlaté pravidlo: začni Sonnetem. Když výsledek nestačí, přepni na Opus a zprávu pošli znovu.',show:'#mtip',hl:'#mtip'}
+]);
+
+/* 2 */
+scene('Rychlý dotaz bez projektu', win(`<div class="center"><div id="greet" class="greet">✳ Jak ti dnes mohu pomoci?</div>
+<div id="q" class="reveal bub u">Jaký je rozdíl mezi DPH 12 % a 21 %? Vysvětli stručně.</div>
+<div id="ans" class="reveal bub a"><b>Claude:</b> 21 % je základní sazba (většina zboží a služeb), 12 % je snížená sazba – např. potraviny, léky, knihy, ubytování…</div>
+${input('inp','Napiš zprávu…')}</div>`,{a:'chats'}),[
+ {text:'Chceš se jen na něco zeptat? Nepotřebuješ žádný projekt.'},
+ {text:'Klikni v levém panelu úplně nahoře na „Nový chat“. Tím vždy vznikne samostatný chat mimo projekty.',target:'#newchat'},
+ {text:'Napiš dotaz do pole dole. Nový řádek uděláš Shift + Enter, odešleš Enterem.',type:['#inp','Jaký je rozdíl mezi DPH 12 % a 21 %? Vysvětli stručně.']},
+ {text:'Odešli zprávu.',target:'#inpsend',set:['#inp',''],hide:'#greet',show:'#q'},
+ {text:'Claude odpoví. Takový chat najdeš později v sekci „Chaty“ – nepatří do žádného projektu.',show:'#ans',hl:'#ans'}
+]);
+
+/* 3 */
+scene('Jsem v projektu, nebo ne?', win(`<div class="crumbs"><span id="crumb" class="crumb">📁 Offline spis – přepisy &nbsp;/&nbsp; Shrnutí jednání</span><span id="crumb2" class="reveal crumb ok">💬 Nový chat – bez projektu</span></div>
+<div class="center"><div class="greet">✳ Jak ti dnes mohu pomoci?</div>${input('inp3','Napiš zprávu…')}</div>`,{a:'projects'}),[
+ {text:'Pozor: když jsi uvnitř projektu, vidíš nad chatem název projektu. Takový chat vidí soubory a instrukce toho projektu.',hl:'#crumb'},
+ {text:'Chceš z projektu ven? Klikni na „Nový chat“ v levém panelu – ne do pole na stránce projektu.',target:'#newchat',hide:'#crumb',show:'#crumb2'},
+ {text:'Hotovo – nad chatem už není název projektu. Jsi v obyčejném samostatném chatu.',hl:'#crumb2'},
+ {text:'Pravidlo: krátká jednorázová otázka = samostatný chat. Dlouhodobá práce na jednom tématu s dokumenty = projekt.'}
+]);
+
+/* 4 */
+scene('Vytvoření projektu', win(`<div class="phead"><h2>Projekty</h2><span id="newproj" class="pbtn">＋ Nový projekt</span></div>
+<div class="grid3"><div class="card"><b>Dovolená 2027</b><small>Plánování, rozpočet, trasy</small></div><div class="card"><b>Účetnictví</b><small>Faktury a daňové podklady</small></div><div class="card"><b>Web firmy</b><small>Texty a struktura webu</small></div></div>
+<div id="modal" class="reveal modal"><div class="mbox"><h3>Vytvořit projekt</h3>
+<label>Na čem pracuješ?</label><div id="pname" class="field"><span class="tx"></span><span class="ph">Název projektu</span></div>
+<label>Co se snažíš udělat?</label><div id="pdesc" class="field tall"><span class="tx"></span><span class="ph">Popis projektu</span></div>
+<div class="mact"><span class="gbtn">Zrušit</span><span id="pcreate" class="pbtn">Vytvořit projekt</span></div></div></div>`,{a:'projects'}),[
+ {text:'Pro dlouhodobou práci si založ projekt. V levém panelu klikni na „Projekty“.',target:'#projects'},
+ {text:'Vpravo nahoře klikni na „Nový projekt“.',target:'#newproj',show:'#modal'},
+ {text:'Pojmenuj projekt podle tématu, ať se v něm vyznáš i za měsíc.',type:['#pname','Offline spis – přepisy']},
+ {text:'Do popisu napiš, k čemu projekt slouží.',type:['#pdesc','Přepisy nahrávek, shrnutí a zápisy z jednání.']},
+ {text:'A klikni na „Vytvořit projekt“.',target:'#pcreate',hide:'#modal'}
+]);
+
+/* 5 */
+scene('Soubory a instrukce projektu', win(`<div class="proj"><div class="pleft"><div><div class="pt">📁 Offline spis – přepisy</div><span class="muted">Přepisy nahrávek, shrnutí a zápisy z jednání.</span></div>
+${input('pinp','Začni chat v tomto projektu…')}<div class="muted">Chaty v projektu se zobrazí tady.</div></div>
+<div><div id="instr" class="box"><div class="bh">Instrukce <span>✎</span></div><div id="instrtext" class="small"><span class="tx"></span><span class="ph">Přidej instrukce, jak má Claude v tomto projektu odpovídat.</span></div></div>
+<div id="files" class="box"><div class="bh">Soubory <span id="addfile" class="plus">＋</span></div>
+<div id="f1" class="reveal file">📄 sablona-zapisu.docx</div><div id="f2" class="reveal file">📄 prepis-jednani-11-2026.txt</div><div id="f3" class="reveal file">📄 slovnicek-pojmu.pdf</div></div></div></div>`,{a:'projects'}),[
+ {text:'V pravém panelu projektu přidáváš soubory – šablony, přepisy, smlouvy. Claude je vidí v každém chatu tohoto projektu.',target:'#addfile',show:'#f1,#f2,#f3'},
+ {text:'Nahraj jen to, co je opravdu potřeba. Méně a přesnějších podkladů znamená lepší odpovědi.',hl:'#files'},
+ {text:'Do „Instrukcí“ napiš, jak má Claude v projektu vždy pracovat – jazyk, styl, formát výstupu.',target:'#instr',type:['#instrtext','Odpovídej česky a formálně. Zápisy piš v bodech: Účastníci, Rozhodnutí, Úkoly (kdo – co – do kdy).']},
+ {text:'Nový chat v projektu zakládáš polem přímo na stránce projektu. Všechny chaty pak sdílejí stejné soubory a instrukce.',target:'#pinp'}
+]);
+
+/* 6 */
+scene('Jak psát dobré zadání', slide(`<h1>✍️ Jak psát dobré zadání (prompt)</h1>
+<div class="two"><div id="bad" class="card"><div class="tag r">✗ Slabé zadání</div><p class="q">„Udělej shrnutí.“</p><small>Claude neví čeho, pro koho, jak dlouhé ani v jakém tvaru.</small></div>
+<div id="good" class="reveal card"><div class="tag g">✓ Silné zadání</div><p class="q">„Pracuji jako asistent vedení. Z přiloženého přepisu porady udělej zápis pro ředitele: max. 1 strana, body Účastníci · Rozhodnutí · Úkoly (kdo, co, do kdy). Nejasná místa označ [?] a nic si nedomýšlej.“</p></div></div>
+<div id="formula" class="reveal formula"><span>KDO jsem</span>+<span>CO chci</span>+<span>PRO KOHO</span>+<span>FORMÁT</span>+<span>NA CO POZOR</span></div>
+<div id="iter" class="reveal card" style="margin-top:16px">💬 Doptávej se: „Zkrať to na polovinu.“ · „Přidej tabulku.“ · „Nejdřív se mě zeptej na upřesnění.“ · „Ukaž 3 varianty.“</div>`),[
+ {text:'Slabé zadání: „Udělej shrnutí.“ Claude neví čeho, pro koho ani v jakém formátu.',hl:'#bad'},
+ {text:'Silné zadání obsahuje kontext, cíl, příjemce, formát a omezení.',show:'#good',hl:'#good'},
+ {text:'Vzorec: kdo jsem, co chci, pro koho, v jakém formátu a na co si dát pozor.',show:'#formula',hl:'#formula'},
+ {text:'A neboj se doptávat. Konverzace je postupné vylepšování – i „nejdřív se mě zeptej na upřesnění“ funguje skvěle.',show:'#iter',hl:'#iter'}
+]);
+
+/* TAJNÁ SLOVA 1 */
+scene('Tajná slova: přesnost a správnost', slide(`<h1>🔑 Tajná slova: přesnost a správnost</h1>
+<div class="two">
+<div id="p1" class="phr"><h4>🎯 Pro přesnost</h4>
+<div>„Odpovídej jen podle přiložených dokumentů.“</div>
+<div>„Cituj doslova a uveď stranu nebo odstavec.“</div>
+<div>„Když si nejsi jistý, napiš NEVÍM – nic si nevymýšlej.“</div>
+<div>„Odliš ověřená fakta od svých odhadů.“</div></div>
+<div id="p2" class="phr"><h4>✅ Pro správnost</h4>
+<div>„Ověř svou odpověď a najdi v ní chyby.“</div>
+<div>„Přepočítej to krok za krokem.“</div>
+<div>„Vyhledej aktuální informace na webu a uveď zdroje s odkazy.“</div>
+<div>„Jaké jsou slabiny tvé odpovědi? Hraj ďáblova advokáta.“</div></div></div>
+<div id="p3" class="reveal note"><b>Proč to funguje:</b> Claude dostane výslovné svolení přiznat nejistotu a pokyn vše zkontrolovat – výsledkem je méně chyb a žádné vymýšlení.</div>`),[
+ {text:'Tajná slova jsou krátké fráze, které výrazně zlepší výsledek. Stačí je přidat na konec zadání.'},
+ {text:'Pro přesnost: „Odpovídej jen podle přiložených dokumentů“ a „Cituj doslova a uveď stranu nebo odstavec“.',hl:'#p1'},
+ {text:'Nejdůležitější fráze vůbec: „Když si nejsi jistý, napiš NEVÍM – nic si nevymýšlej.“',hl:'#p1'},
+ {text:'Pro správnost: „Ověř svou odpověď a najdi v ní chyby“, „Přepočítej to krok za krokem“ a „Uveď zdroje“.',hl:'#p2'},
+ {text:'Výborně funguje i otázka „Jaké jsou slabiny tvé odpovědi?“ – Claude pak sám najde, co přehlédl.',hl:'#p2',show:'#p3'}
+]);
+
+/* TAJNÁ SLOVA 2 */
+scene('Tajná slova: podrobnost a důkladnost', slide(`<h1>🔑 Tajná slova: podrobnost a důkladnost</h1>
+<div class="three">
+<div id="d1" class="phr"><h4>📚 Podrobnost</h4><div>„Rozepiš to podrobně, krok za krokem.“</div><div>„Uveď konkrétní příklady a čísla.“</div><div>„Vysvětli jako pro začátečníka.“ / „…jako pro odborníka.“</div><div>„Nic nezkracuj, chci úplný seznam.“</div></div>
+<div id="d2" class="phr"><h4>🔍 Důkladnost</h4><div>„Nejdřív se mě zeptej na vše, co potřebuješ vědět.“</div><div>„Než odpovíš, důkladně to promysli.“</div><div>„Zvaž aspoň 3 varianty a porovnej je.“</div><div>„Na konci vypiš, co jsi zkontroloval a co ne.“</div></div>
+<div id="d3" class="phr"><h4>🧱 Struktura</h4><div>„Jsi zkušený daňový poradce…“<i>role = odbornější odpověď</i></div><div>„Výstup má vypadat takto: …“<i>vzor = přesný formát</i></div><div>&lt;dokument&gt; … &lt;/dokument&gt;<i>značky oddělí podklady od pokynů</i></div><div>„Odpověz v tabulce / max. 5 bodů.“</div></div></div>
+<div id="d4" class="reveal note"><b>Kombinuj:</b> „Jsi zkušený účetní. Nejdřív se mě zeptej na chybějící údaje. Pak to rozepiš krok za krokem, výpočty ověř a na konci uveď, čím si nejsi jistý.“</div>`),[
+ {text:'Chceš delší a podrobnější výstup? Řekni to výslovně: „Rozepiš to podrobně, krok za krokem“ a „Uveď konkrétní příklady“.',hl:'#d1'},
+ {text:'Pro důkladnost je nejsilnější: „Nejdřív se mě zeptej na vše, co potřebuješ vědět.“ Claude se doptá, místo aby hádal.',hl:'#d2'},
+ {text:'„Zvaž aspoň tři varianty“ a „Na konci vypiš, co jsi zkontroloval“ donutí Clauda k pečlivější práci.',hl:'#d2'},
+ {text:'Strukturu zlepší role, například „Jsi zkušený daňový poradce“, dále vzor výstupu a oddělení podkladů značkami.',hl:'#d3'},
+ {text:'Nejlepších výsledků dosáhneš, když fráze zkombinuješ do jednoho zadání.',show:'#d4',hl:'#d4'}
+]);
+
+/* 7 */
+scene('Přílohy, nástroje a artefakty', win(`<div class="split"><div class="convo">
+<div class="bub u">Udělej mi tabulku nákladů na dovolenou pro 4 osoby, 7 nocí v Chorvatsku.</div>
+<div class="bub a">Připravil jsem tabulku jako artefakt – najdeš ji vpravo. Můžeš ji upravit nebo stáhnout.</div>
+${input('inp7','Odpověz…',`<span id="plus" class="ic">＋</span><span id="tools" class="ic">⚙ Nástroje</span><span class="sp"></span><span id="model" class="mdl">Model ▾</span>`)}
+<div id="toolsmenu" class="reveal menu"><div class="ddh">Nástroje</div><div>🌐 Hledání na webu</div><div>💭 Rozšířené přemýšlení</div><div>🔬 Research (hloubkový výzkum)</div><div>🔌 Konektory (Gmail, Drive…)</div></div>
+<div id="modelmenu" class="reveal menu" style="left:auto;right:40px"><div class="ddh">Model</div><div>⚡ Rychlý – běžné dotazy</div><div>🧠 Nejsilnější – složité úkoly</div></div>
+</div>
+<div id="art" class="reveal art"><div class="bh">📊 Náklady na dovolenou <span class="chip">⬇ Stáhnout</span></div>
+<table><tr><th>Položka</th><th>Kč</th></tr><tr><td>Ubytování 7 nocí</td><td>28 000</td></tr><tr><td>Doprava autem</td><td>6 500</td></tr><tr><td>Jídlo</td><td>14 000</td></tr><tr><td>Výlety a vstupné</td><td>5 000</td></tr><tr><th>Celkem</th><th>53 500</th></tr></table></div></div>`,{a:'chats'}),[
+ {text:'Přes „+“ nebo přetažením myší přidáš soubory, obrázky či PDF. Snímek obrazovky vložíš rovnou zkratkou Ctrl + V.',target:'#plus'},
+ {text:'Tady zapínáš nástroje: hledání na webu, rozšířené přemýšlení pro těžké úlohy, hloubkový výzkum a připojené konektory.',target:'#tools',show:'#toolsmenu'},
+ {text:'Když chceš dokument, tabulku, web nebo graf, Claude ho vytvoří jako artefakt. Otevře se vpravo a dá se stáhnout nebo sdílet.',hide:'#toolsmenu',show:'#art',hl:'#art'},
+ {text:'Vpravo dole vybíráš model: rychlejší na jednoduché dotazy, silnější na složité úkoly.',target:'#model',show:'#modelmenu'}
+]);
+
+/* VYUŽITÍ CHAT */
+scene('Využití v Chatu – nápady se zadáním', slide(`<h1>🚀 Využití v Chatu – nápady s hotovým zadáním</h1>
+<div class="grid4">
+<div id="u1" class="reveal tip"><b>✉️ E-maily a dopisy</b>Reklamace, žádosti, odpovědi.<div class="ex">„Napiš zdvořilou reklamaci pračky, věcný tón, max. 10 řádků.“</div></div>
+<div id="u2" class="reveal tip"><b>📄 Dlouhé dokumenty</b>Smlouvy, posudky, zprávy.<div class="ex">„Shrň smlouvu, vypiš rizika, pokuty a všechny termíny.“</div></div>
+<div id="u3" class="reveal tip"><b>📊 Tabulky a data</b>Excel, CSV, výpisy z banky.<div class="ex">„Z přiloženého Excelu udělej přehled nákladů po měsících s grafem.“</div></div>
+<div id="u4" class="reveal tip"><b>🧾 Fotky a účtenky</b>Text z obrázku, screenshoty.<div class="ex">„Přepiš údaje z fotky účtenky do tabulky.“</div></div>
+<div id="u5" class="reveal tip"><b>🌍 Překlady</b>Se zachováním tónu a odborných pojmů.<div class="ex">„Přelož do němčiny, formální tón, zachovej právní terminologii.“</div></div>
+<div id="u6" class="reveal tip"><b>🎓 Učení</b>Vysvětlení a procvičení.<div class="ex">„Vysvětli mi DPH na příkladu a pak mě vyzkoušej 5 otázkami.“</div></div>
+<div id="u7" class="reveal tip"><b>🧭 Plánování</b>Cesty, akce, rozpočty.<div class="ex">„Naplánuj 5denní výlet do Vídně pro 2 osoby s rozpočtem 15 000 Kč.“</div></div>
+<div id="u8" class="reveal tip"><b>🎨 Tvorba</b>Prezentace, plakáty, weby jako artefakt.<div class="ex">„Vytvoř jednostránkový plakát na firemní akci a dej ho ke stažení.“</div></div>
+</div>`),[
+ {text:'Několik nápadů, k čemu Chat využít. E-maily a dopisy – a shrnutí dlouhých dokumentů včetně rizik a termínů.',show:'#u1,#u2'},
+ {text:'Práce s daty: nahraj Excel nebo CSV a nech si udělat přehled s grafem. Z fotky účtenky Claude přepíše údaje do tabulky.',show:'#u3,#u4'},
+ {text:'Překlady se zachováním tónu a odborných pojmů. A učení: nech si věc vysvětlit a pak tě Claude vyzkouší.',show:'#u5,#u6'},
+ {text:'Plánování cest a akcí s rozpočtem. A tvorba prezentací, plakátů či jednoduchých webů jako artefaktů.',show:'#u7,#u8'}
+]);
+
+/* 8 */
+scene('Claude Code: výběr pracovní složky', win(`<div class="center"><div class="greet">Na čem budeme pracovat?</div>
+${input('cinp','Popiš úkol…',`<span id="folder" class="chip">📂 <span id="foldername">Vybrat složku</span> ▾</span><span class="chip">✋ Ptát se ▾</span><span class="sp"></span>`)}
+<div id="fdd" class="reveal dd" style="top:auto;margin-top:-6px"><div class="ddh">Nedávné složky</div><div id="fd1" class="ddi">📂 F:\\_Projekty\\Offline_spis\\Přepisy</div><div class="ddi">📂 D:\\Web\\firma</div><div class="ddi">📁 Procházet…</div></div></div>`,{mode:'code'}),[
+ {text:'Pro práci se soubory na disku přepni nahoře na „Code“.',target:'#tabCode'},
+ {text:'Každá relace pracuje v jedné pracovní složce. Klikni na výběr složky…',target:'#folder',show:'#fdd'},
+ {text:'…a vyber složku projektu. Claude pak pracuje jen v ní a v tom, co mu výslovně přidáš.',target:'#fd1',hide:'#fdd',set:['#foldername','Přepisy']},
+ {text:'Teď zadej úkol. Claude si soubory sám najde, přečte a výsledek uloží zpět do složky.',type:['#cinp','Projdi přepisy v této složce a udělej z nich přehled v tabulce: datum, téma, hlavní rozhodnutí.']},
+ {text:'Tip: jedna složka = jeden projekt. Na nesouvisející úkol si založ novou relaci tlačítkem „Nová relace“.',target:'#newsession'}
+]);
+
+/* 9 */
+scene('Práce s adresáři a CLAUDE.md', win(`<div class="split"><div id="tree" class="tree">📂 Přepisy<div class="i1" id="claudemd">📄 CLAUDE.md</div><div class="i1">📂 .claude</div><div class="i2">📂 skills</div><div class="i2">📂 agents</div><div class="i2">⚙️ settings.json</div><div class="i1">📂 prepisy</div><div class="i2" id="srcfile">📄 2026-11-jednani.txt</div><div class="i2">📄 2026-12-porada.txt</div><div class="i1">📂 vystupy</div></div>
+<div class="convo"><pre id="mdview" class="reveal code"><span class="c"># CLAUDE.md – paměť projektu</span>
+<span class="k"># Projekt: Přepisy jednání</span>
+- Piš česky a formálně.
+- Výstupy ukládej do složky vystupy/ jako .md
+- Původní přepisy v prepisy/ nikdy neupravuj.
+- Jména osob nezkracuj, nejasná místa označ [?].</pre>
+${input('cinp9','Popiš úkol… (@ = odkaz na soubor)',`<span class="chip">📂 Přepisy</span><span class="sp"></span>`)}</div></div>`,{mode:'code'}),[
+ {text:'Takhle může vypadat složka projektu. Podsložka .claude obsahuje nastavení, skilly a agenty jen pro tento projekt.',hl:'#tree'},
+ {text:'Zavináčem @ odkážeš na konkrétní soubor – Claude ho nemusí hledat a ušetříš čas.',type:['#cinp9','Shrň @prepisy/2026-11-jednani.txt do 5 bodů a ulož to do složky vystupy.'],hl:'#srcfile'},
+ {text:'Soubor CLAUDE.md je paměť projektu. Claude ho čte na začátku každé relace. Vytvoříš ho příkazem /init nebo prostě požádáš Clauda.',hl:'#claudemd',show:'#mdview'},
+ {text:'Do CLAUDE.md patří: o čem projekt je, pravidla, kam ukládat výstupy a čemu se vyhnout. Krátce a věcně.',hl:'#mdview'},
+ {text:'Potřebuješ i jinou složku? Napiš třeba „přidej ke své práci složku D:\\Archiv“ – aplikace se tě zeptá na povolení přístupu.'}
+]);
+
+/* 10 */
+scene('Režimy oprávnění a plánování', win(`<div class="center"><div class="greet">Jak samostatně má Claude pracovat?</div>
+${input('cinp10','Popiš úkol…',`<span class="chip">📂 Přepisy</span><span id="modebtn" class="chip">✋ Ptát se ▾</span><span class="sp"></span>`)}
+<div id="modes" class="reveal dd" style="left:130px;margin-top:-6px;width:430px">
+<div id="m1" class="ddi">✋ Ptát se na vše<small>před každou úpravou a příkazem se zeptá</small></div>
+<div id="m2" class="ddi">✏️ Přijímat úpravy<small>soubory upravuje sám, na riskantní věci se ptá</small></div>
+<div id="m3" class="ddi">🗺 Plánovací režim<small>jen prozkoumá a navrhne plán, nic nemění</small></div>
+<div id="m4" class="ddi">⚡ Auto<small>pracuje samostatně, sám posoudí bezpečnost</small></div></div></div>`,{mode:'code'}),[
+ {text:'U pole pro zadání volíš, jak samostatně Claude pracuje.',target:'#modebtn',show:'#modes'},
+ {text:'„Ptát se“ – před každou změnou souboru nebo příkazem se zeptá. Nejbezpečnější volba pro začátek.',hl:'#m1'},
+ {text:'„Přijímat úpravy“ – soubory upravuje sám a ptá se jen na rizikovější akce.',hl:'#m2'},
+ {text:'„Plánovací režim“ – nejdřív vše prozkoumá a navrhne postup. Plán schválíš a teprve potom se pracuje. Ideální pro větší úkoly.',hl:'#m3'},
+ {text:'„Auto“ – pracuje samostatně a sám posoudí, co je bezpečné. V terminálové verzi režimy přepínáš klávesami Shift + Tab.',hl:'#m4'},
+ {text:'Jde to špatným směrem? Klávesou Esc Clauda zastavíš. Dvojité Esc tě vrátí k dřívější zprávě, odkud můžeš pokračovat jinak.',hide:'#modes'}
+]);
+
+/* TAJNÁ SLOVA CODE */
+scene('Tajná slova v Claude Code', slide(`<h1>🔑 Tajná slova v Claude Code</h1>
+<div class="grid4">
+<div id="k1" class="reveal tip"><b>🧠 ultrathink</b>Slovo ve zprávě = nejhlubší přemýšlení u této zprávy.<div class="ex">„ultrathink: navrhni strukturu složek pro archiv.“</div></div>
+<div id="k2" class="reveal tip"><b>🗺 Nejdřív plán</b>Nic se nezmění, dokud plán neschválíš.<div class="ex">„Nejdřív vše prozkoumej a navrhni plán. Nic neměň, dokud ho neschválím.“</div></div>
+<div id="k3" class="reveal tip"><b>✅ Ověř výsledek</b>Claude si práci sám zkontroluje.<div class="ex">„Po dokončení výsledek otevři a zkontroluj. Pokračuj, dokud vše nefunguje.“</div></div>
+<div id="k4" class="reveal tip"><b>🤖 Paralelně</b>Více agentů najednou = rychleji.<div class="ex">„Použij subagenty paralelně – každý projde jednu složku.“</div></div>
+<div id="k5" class="reveal tip"><b>📌 Zapamatuj si</b>Pravidlo platí i v příštích relacích.<div class="ex">„Zapiš si tohle pravidlo do CLAUDE.md.“</div></div>
+<div id="k6" class="reveal tip"><b>🛡 Bezpečnost</b>Ochrana originálů.<div class="ex">„Nic nemaž a nepřepisuj originály bez mého potvrzení.“</div></div>
+<div id="k7" class="reveal tip"><b>📎 Přesný odkaz</b>Omezí práci jen na daný soubor.<div class="ex">„Uprav @vystupy/prehled.md, ostatní soubory neměň.“</div></div>
+<div id="k8" class="reveal tip"><b>🧹 Chytré zkrácení</b>Dlouhá relace bez ztráty důležitého.<div class="ex">„/compact zachovej rozhodnutí a seznam úkolů“</div></div>
+</div>`),[
+ {text:'V Code fungují speciální fráze. Slovo ultrathink ve zprávě požádá o nejhlubší přemýšlení. A „nejdřív navrhni plán, nic neměň“ tě ochrání před nechtěnými změnami.',show:'#k1,#k2'},
+ {text:'„Po dokončení výsledek zkontroluj a pokračuj, dokud vše nefunguje“ – Claude si práci ověří sám. Na velké úkoly použij subagenty paralelně.',show:'#k3,#k4'},
+ {text:'„Zapiš si to do CLAUDE.md“ – Claude si pravidlo zapamatuje i příště. A vždy přidej: „Nic nemaž bez mého potvrzení.“',show:'#k5,#k6'},
+ {text:'Zavináčem omezíš práci na konkrétní soubor. A příkaz /compact s pokynem zkrátí dlouhou relaci, ale zachová to důležité.',show:'#k7,#k8'}
+]);
+
+/* VYUŽITÍ CODE */
+scene('Využití v Code a Cowork', slide(`<h1>🛠 Využití v Code a Cowork – práce se soubory</h1>
+<div class="grid4">
+<div id="w1" class="reveal tip"><b>📁 Hromadné úpravy</b>Přejmenování, třídění, převody.<div class="ex">„Přejmenuj fotky ve složce podle data pořízení.“</div></div>
+<div id="w2" class="reveal tip"><b>📝 Přepisy → zápisy</b>Celá složka najednou.<div class="ex">„Ze všech přepisů ve složce prepisy udělej zápisy do složky vystupy.“</div></div>
+<div id="w3" class="reveal tip"><b>📑 PDF a dokumenty</b>Spojování, výtahy, převody.<div class="ex">„Spoj tato PDF do jednoho a na začátek přidej obsah.“</div></div>
+<div id="w4" class="reveal tip"><b>📈 Reporty</b>Z exportů hotový přehled.<div class="ex">„Z CSV exportů udělej měsíční report v Excelu s grafy.“</div></div>
+<div id="w5" class="reveal tip"><b>🌐 Web a aplikace</b>Od nápadu po funkční náhled.<div class="ex">„Vytvoř jednoduchý web pro mou firmu a ukaž mi náhled.“</div></div>
+<div id="w6" class="reveal tip"><b>🔁 Automatizace</b>Skripty a naplánované úlohy.<div class="ex">„Každé pondělí ráno mi shrň nové soubory ve složce Přepisy.“</div></div>
+<div id="w7" class="reveal tip"><b>🔎 Hledání v dokumentech</b>Stovky souborů během chvíle.<div class="ex">„Najdi ve všech dokumentech zmínky o smlouvě s firmou Novák a vypiš je.“</div></div>
+<div id="w8" class="reveal tip"><b>🤝 Cowork</b>Delší samostatné úkoly v počítači.<div class="ex">„Utřiď složku Stažené soubory do podsložek podle typu.“</div></div>
+</div>`),[
+ {text:'V Code a Cowork Claude pracuje přímo se soubory. Například hromadně přejmenuje fotky, nebo z celé složky přepisů udělá zápisy.',show:'#w1,#w2'},
+ {text:'Spojí PDF do jednoho dokumentu s obsahem, nebo z exportů vytvoří měsíční report v Excelu.',show:'#w3,#w4'},
+ {text:'Postaví jednoduchý web s náhledem a umí i opakované úlohy – třeba každé pondělí shrnout nové soubory.',show:'#w5,#w6'},
+ {text:'Prohledá stovky dokumentů najednou. A v režimu Cowork zvládne delší samostatné úkoly, třeba úklid složky Stažené soubory.',show:'#w7,#w8'}
+]);
+
+/* 11 */
+scene('Skilly – naučené postupy', slide(`<h1>🧩 Skilly – naučené postupy</h1>
+<div class="two"><div>
+<div id="loc1" class="loc"><b>Osobní skilly (platí ve všech projektech)</b><code>C:\\Users\\&lt;jméno&gt;\\.claude\\skills\\zapis-z-jednani\\SKILL.md</code></div>
+<div id="loc2" class="loc"><b>Skilly projektu (jen v této složce)</b><code>&lt;složka projektu&gt;\\.claude\\skills\\zapis-z-jednani\\SKILL.md</code></div>
+<div id="loc3" class="loc"><b>Chat na webu / v aplikaci</b><code>Nastavení → Capabilities (Možnosti) → Skills</code></div>
+<div id="slash" class="loc"><b>Spuštění</b><code>/zapis-z-jednani</code> &nbsp;nebo automaticky podle popisu</div></div>
+<pre id="skillmd" class="code"><span class="c">---</span>
+<span class="k">name:</span> zapis-z-jednani
+<span class="k">description:</span> Vytvoří formální zápis z přepisu
+  jednání. Použij, když uživatel chce zápis,
+  shrnutí porady nebo seznam úkolů z jednání.
+<span class="c">---</span>
+<span class="k"># Postup</span>
+1. Přečti přepis a urči účastníky.
+2. Sepiš rozhodnutí a úkoly (kdo / co / do kdy).
+3. Použij šablonu sablona.md ze stejné složky.
+4. Ulož do vystupy/ZAPIS_&lt;datum&gt;.md
+5. Nejasná místa označ [?].</pre></div>`),[
+ {text:'Skill je balíček instrukcí, který naučí Clauda opakovaný postup – třeba tvůj formát zápisu z jednání.'},
+ {text:'Osobní skilly platí ve všech projektech. Ukládají se do tvého profilu, do složky .claude, podsložka skills.',hl:'#loc1'},
+ {text:'Skilly jen pro jeden projekt dáš do složky .claude\\skills přímo v projektu.',hl:'#loc2'},
+ {text:'Každý skill je složka se souborem SKILL.md. Nahoře je název a popis – podle popisu Claude sám pozná, kdy skill použít.',hl:'#skillmd'},
+ {text:'Ručně ho spustíš lomítkem, například /zapis-z-jednani. Nebo napiš „vytvoř mi skill na…“ a Claude ho založí za tebe.',hl:'#slash'},
+ {text:'V Chatu najdeš skilly v Nastavení v sekci Capabilities. Tam je zapínáš, vypínáš a nahráváš vlastní.',hl:'#loc3'}
+]);
+
+/* 12 */
+scene('Agenti (subagenti)', slide(`<h1>🤖 Agenti – pomocníci s vlastním úkolem</h1>
+<div class="two"><div id="diag" class="diag">
+<div class="node main2">Hlavní Claude<br><small>tvoje konverzace</small></div>
+<div class="arrows">↓↓↓</div>
+<div class="grid3" style="width:100%"><div class="node sa">🔎 hledání v souborech</div><div class="node sa">✅ kontrola přepisu</div><div class="node sa">🌐 rešerše na webu</div></div>
+<div class="arrows">↑↑↑</div>
+<div class="muted">vrátí se jen výsledky – tvá konverzace zůstane přehledná</div></div>
+<div><div id="agloc" class="loc"><b>Kde jsou uložení</b><code>C:\\Users\\&lt;jméno&gt;\\.claude\\agents\\kontrolor-prepisu.md</code><br><code>&lt;složka projektu&gt;\\.claude\\agents\\*.md</code></div>
+<pre id="agmd" class="code"><span class="c">---</span>
+<span class="k">name:</span> kontrolor-prepisu
+<span class="k">description:</span> Zkontroluje přepis jednání –
+  překlepy, chybějící jména, nejasná místa.
+<span class="k">tools:</span> Read, Grep
+<span class="c">---</span>
+Jsi pečlivý korektor. U každého souboru vypiš
+seznam problémů s číslem řádku. Nic neopravuj.</pre>
+<div id="agrun" class="loc" style="margin-top:9px"><b>Spuštění</b>„Použij agenta kontrolor-prepisu na všechny soubory ve složce prepisy.“</div></div></div>`),[
+ {text:'Agent – neboli subagent – je pomocník s vlastním zadáním a čistou hlavou. Hlavní Claude mu předá úkol a dostane zpět jen výsledek.',hl:'#diag'},
+ {text:'Hodí se na velké hledání v souborech, nezávislou kontrolu výsledků nebo paralelní práci na více částech najednou.'},
+ {text:'Vlastní agenty ukládáš jako soubory .md – osobní do .claude\\agents ve svém profilu, projektové do .claude\\agents v projektu.',hl:'#agloc'},
+ {text:'Soubor popisuje, kdy agenta použít, jaké nástroje smí používat a jak má pracovat.',hl:'#agmd'},
+ {text:'Spustíš ho obyčejnou větou. V terminálové verzi je správa agentů pod příkazem /agents – a Claude ti agenta umí i sám napsat.',hl:'#agrun'}
+]);
+
+/* 13 */
+scene('Konektory, MCP a pluginy', win(`<div class="set"><div class="snav"><div>Obecné</div><div>Účet</div><div>Soukromí</div><div>Capabilities</div><div id="conn">🔌 Konektory</div><div>Claude Code</div></div>
+<div class="sbody"><div id="gen"><h3>Obecné</h3><div class="row">Jazyk<span class="sp"></span><span class="chip">Čeština ▾</span></div><div class="row">Vzhled<span class="sp"></span><span class="chip">Automaticky ▾</span></div><div class="row">Styl odpovědí<span class="sp"></span><span class="chip">Normální ▾</span></div></div>
+<div id="clist" class="reveal"><h3>Konektory</h3><div class="row" id="c1">✉️ Gmail<span class="sp"></span><span class="pbtn sm">Připojit</span></div><div class="row">📁 Google Drive<span class="sp"></span><span class="pbtn sm">Připojit</span></div><div class="row">📅 Google Kalendář<span class="sp"></span><span class="gbtn sm">Připojeno ✓</span></div><div class="row">＋ Procházet další konektory</div></div></div></div>
+<div id="mcp" class="reveal mcpbox"><b>V režimu Code:</b> další nástroje (MCP servery) přidáš do souboru <code>.mcp.json</code> v projektu. <b>Pluginy</b> = hotový balíček skillů, agentů a konektorů.</div>`,{a:'chats'}),[
+ {text:'Konektory propojí Clauda s tvými službami. Otevři vlevo dole svůj účet a zvol Nastavení.',target:'#settings'},
+ {text:'Vyber sekci „Konektory“.',target:'#conn',hide:'#gen',show:'#clist'},
+ {text:'Připoj například Gmail nebo Google Drive. Claude pak umí hledat v e-mailech a dokumentech – vždy jen s tvým svolením.',target:'#c1'},
+ {text:'V režimu Code se další nástroje přidávají jako MCP servery. Pluginy pak sdružují skilly, agenty i konektory do jednoho balíčku.',show:'#mcp',hl:'#mcp'}
+]);
+
+/* 14 */
+scene('Tahák: kde co leží', slide(`<h1>🗂 Tahák: kde co leží</h1>
+<table class="ltbl">
+<tr id="r1"><td>%USERPROFILE%\\.claude\\CLAUDE.md</td><td>Tvá osobní pravidla pro všechny projekty</td></tr>
+<tr id="r2"><td>&lt;projekt&gt;\\CLAUDE.md</td><td>Pravidla a paměť konkrétního projektu</td></tr>
+<tr id="r3"><td>%USERPROFILE%\\.claude\\skills\\</td><td>Osobní skilly</td></tr>
+<tr id="r4"><td>&lt;projekt&gt;\\.claude\\skills\\</td><td>Skilly projektu</td></tr>
+<tr id="r5"><td>%USERPROFILE%\\.claude\\agents\\</td><td>Osobní agenti</td></tr>
+<tr id="r6"><td>&lt;projekt&gt;\\.claude\\agents\\</td><td>Agenti projektu</td></tr>
+<tr id="r7"><td>&lt;projekt&gt;\\.claude\\settings.json</td><td>Oprávnění a hooky (automatické akce)</td></tr>
+<tr id="r8"><td>&lt;projekt&gt;\\.mcp.json</td><td>MCP servery (napojení na další nástroje)</td></tr>
+</table>`),[
+ {text:'Tady je tahák, kde co leží. Složka .claude ve tvém uživatelském profilu platí všude, složka .claude v projektu jen pro daný projekt.'},
+ {text:'CLAUDE.md: osobní pro tvé obecné zvyky, projektový pro pravidla konkrétní práce.',hl:'#r1,#r2'},
+ {text:'Skilly a agenti mají vždy dvě úrovně – osobní a projektovou.',hl:'#r3,#r4,#r5,#r6'},
+ {text:'Soubor settings.json určuje oprávnění a hooky – automatické akce, například „po každé úpravě spusť kontrolu“.',hl:'#r7'},
+ {text:'Složka .claude je ve Windows skrytá? Napiš do adresního řádku Průzkumníka %USERPROFILE%\\.claude a stiskni Enter.'}
+]);
+
+/* 15 */
+scene('Vychytávky a zkratky', slide(`<h1>💡 Vychytávky a zkratky</h1>
+<div class="grid4">
+<div id="t1" class="reveal tip"><b>⏹ Zastavit</b><span class="kbd">Esc</span> zastaví Clauda, když jde špatným směrem.</div>
+<div id="t2" class="reveal tip"><b>↵ Nový řádek</b><span class="kbd">Shift</span>+<span class="kbd">Enter</span> – víc řádků bez odeslání.</div>
+<div id="t3" class="reveal tip"><b>✎ Upravit zprávu</b>Oprav své zadání (ikona tužky) místo psaní nové zprávy.</div>
+<div id="t4" class="reveal tip"><b>🖼 Screenshot</b><span class="kbd">Win</span>+<span class="kbd">Shift</span>+<span class="kbd">S</span>, pak <span class="kbd">Ctrl</span>+<span class="kbd">V</span> do chatu.</div>
+<div id="t5" class="reveal tip"><b>🆕 Nové téma = nový chat</b>Dlouhé chaty jsou pomalejší a dřív narazí na limity.</div>
+<div id="t6" class="reveal tip"><b>🧹 /clear a /compact</b>V Code: /clear začne načisto, /compact shrne dlouhou konverzaci.</div>
+<div id="t7" class="reveal tip"><b>🗺 Nejdřív plán</b>U velkých úkolů: „nejdřív navrhni plán, nic neměň“.</div>
+<div id="t8" class="reveal tip"><b>🧠 Paměť a styly</b>V Nastavení zapneš paměť a zvolíš styl odpovědí (stručný, formální…).</div>
+</div>`),[
+ {text:'Pár vychytávek na závěr. Esc zastaví Clauda kdykoli. Shift + Enter přidá nový řádek bez odeslání.',show:'#t1,#t2'},
+ {text:'Místo nové zprávy raději oprav původní zadání ikonou tužky. A snímek obrazovky vložíš Ctrl + V.',show:'#t3,#t4'},
+ {text:'Na nové téma vždy nový chat. V Code použij /clear pro čistý start a /compact pro zkrácení dlouhé konverzace.',show:'#t5,#t6'},
+ {text:'Velké úkoly začínej plánem. A v Nastavení si zapni paměť a vyber styl odpovědí, který ti sedí.',show:'#t7,#t8'}
+]);
+
+/* 16 */
+scene('Shrnutí: co kdy použít', slide(`<h1>🎯 Shrnutí: co kdy použít</h1>
+<div class="grid4">
+<div id="s1" class="reveal sum"><b>Rychlá otázka</b><span>„Nový chat“ v levém panelu</span></div>
+<div id="s2" class="reveal sum"><b>Dlouhodobé téma</b><span>Projekt + soubory + instrukce</span></div>
+<div id="s3" class="reveal sum"><b>Výběr modelu</b><span>Sonnet · těžké Opus · rychlé Haiku</span></div>
+<div id="s4" class="reveal sum"><b>Přesnost</b><span>„Nic si nevymýšlej, uveď zdroj.“</span></div>
+<div id="s5" class="reveal sum"><b>Důkladnost</b><span>„Nejdřív se mě zeptej…“ + plán</span></div>
+<div id="s6" class="reveal sum"><b>Soubory na disku</b><span>Code + složka + CLAUDE.md</span></div>
+<div id="s7" class="reveal sum"><b>Opakovaný / velký úkol</b><span>Skill · Agent</span></div>
+<div id="s8" class="reveal sum"><b>Napojení na služby</b><span>Konektor / MCP / plugin</span></div>
+</div><div id="fin" class="reveal big">Hodně úspěchů při práci s Claudem! ✳</div>`),[
+ {text:'Shrnutí: na rychlou otázku stačí nový chat. Na dlouhodobé téma s dokumenty si založ projekt.',show:'#s1,#s2'},
+ {text:'Začni modelem Sonnet, na těžké věci přepni na Opus, na rychlovky Haiku. A přidávej tajná slova: „Nic si nevymýšlej, uveď zdroj.“',show:'#s3,#s4'},
+ {text:'Pro důkladnost: „Nejdřív se mě zeptej“ a plán před prací. Na soubory na disku použij Code se složkou a CLAUDE.md.',show:'#s5,#s6'},
+ {text:'Opakované postupy ulož jako skill, velké úkoly svěř agentům a služby propoj konektory. Hodně úspěchů!',show:'#s7,#s8,#fin'}
+]);
+
+/* ================= PŘÍKLADY (podkapitoly na kliknutí) ================= */
+const example=(parent,title,html,steps)=>SC.push({title,html,steps,ex:parent});
+
+example('Rychlý dotaz bez projektu','Příklad: dotaz a postupné doladění', win(`<div class="convo top sm" style="max-width:720px;margin:0 auto">
+<div id="q1" class="reveal bub u">Co mám dělat, když mi nedorazila zásilka z e-shopu?</div>
+<div id="a1" class="reveal bub a">1) Zkontroluj sledování zásilky. 2) Kontaktuj e-shop – za doručení odpovídá prodávající. 3) Když nereaguje, pošli písemnou reklamaci se lhůtou…</div>
+<div id="q2" class="reveal bub u">Napiš mi rovnou e-mail pro e-shop. Zdvořile, ale důrazně. Objednávka č. 48213 z 2. 11., zaplaceno předem.</div>
+<div id="a2" class="reveal bub a"><b>Předmět:</b> Nedoručená objednávka č. 48213<br>Dobrý den, dne 2. 11. jsem u vás objednal(a) a předem uhradil(a) zboží, které mi dosud nebylo doručeno. Žádám o sdělení stavu zásilky…</div>
+<div id="q3" class="reveal bub u">Zkrať to na polovinu a přidej lhůtu 7 dní, jinak odstoupím od smlouvy.</div>
+<div id="a3" class="reveal bub a"><b>Předmět:</b> Nedoručená objednávka č. 48213<br>Dobrý den, objednávka č. 48213 z 2. 11. (zaplaceno předem) mi stále nebyla doručena. Žádám o doručení do 7 dnů, jinak od smlouvy odstoupím a budu požadovat vrácení peněz. Děkuji.</div></div>`,{a:'chats'}),[
+ {text:'Ukázka, jak z jednoduchého dotazu vznikne hotový výsledek. Začni obyčejnou otázkou.',show:'#q1,#a1'},
+ {text:'Claude poradí obecně. Teď doplň konkrétní údaje a řekni, co přesně chceš – hotový e-mail.',show:'#q2,#a2'},
+ {text:'Výsledek dolaď krátkým pokynem. Nemusíš psát celé zadání znovu – Claude si pamatuje celou konverzaci.',hide:'#q1,#a1',show:'#q3,#a3'},
+ {text:'Takhle pracuj vždy: otázka, upřesnění, doladění. Tři krátké zprávy dají lepší výsledek než jedna dlouhá napoprvé.',hl:'#a3'}
+]);
+
+example('Vytvoření projektu','Příklad: dobře založený projekt', win(`<div class="proj"><div class="pleft"><div><div id="xt" class="pt">📁 Rekonstrukce bytu 2027</div><span class="muted">Rekonstrukce bytu 3+1 v Brně: rozpočet, nabídky firem, harmonogram a komunikace s řemeslníky.</span></div>
+<div id="xc" class="box" style="margin:0"><div class="bh">Chaty v projektu</div>
+<div id="xc1" class="reveal file">💬 Porovnání 3 nabídek na elektroinstalaci</div>
+<div id="xc2" class="reveal file">💬 Harmonogram prací po týdnech</div>
+<div id="xc3" class="reveal file">💬 E-mail obkladači – reklamace spár</div>
+<div id="xc4" class="reveal file">💬 Kontrola rozpočtu – březen</div>
+<div id="xc5" class="reveal file">📄 rozhodnuti-elektro.md <i style="color:#9a978e">(uložený výsledek)</i></div></div></div>
+<div><div id="xi" class="box"><div class="bh">Instrukce</div><div class="small" style="font-size:12.5px">Nemám stavební vzdělání – vysvětluj srozumitelně. Částky vždy v Kč s DPH. Nabídky porovnávej v tabulce: cena, termín, záruka, rizika. Když v podkladech něco chybí, zeptej se. Nic si nevymýšlej.</div></div>
+<div id="xf" class="box"><div class="bh">Soubory <span class="plus">＋</span></div><div class="file">📊 rozpocet.xlsx</div><div class="file">📄 nabidka-elektro-A.pdf</div><div class="file">📄 nabidka-elektro-B.pdf</div><div class="file">🖼 pudorys-bytu.png</div><div class="file">📝 kontakty-remeslnici.txt</div></div></div></div>`,{a:'projects'}),[
+ {text:'Ukázka dobře založeného projektu. Název je konkrétní – téma i rok – a popis říká, o co jde.',hl:'#xt'},
+ {text:'Instrukce říkají, jak má Claude vysvětlovat, v jakém formátu odpovídat, a že si nemá nic vymýšlet.',hl:'#xi'},
+ {text:'Soubory: jen to podstatné – rozpočet, nabídky, půdorys a kontakty. Pojmenované tak, aby bylo jasné, co obsahují.',hl:'#xf'},
+ {text:'Pro každý dílčí úkol vlastní chat s výstižným názvem. Všechny sdílejí stejné podklady a instrukce.',show:'#xc1,#xc2,#xc3,#xc4',hl:'#xc'},
+ {text:'Tip: když se něco důležitého rozhodne, ulož výsledek jako soubor do projektu. Další chaty to pak budou vědět.',show:'#xc5',hl:'#xc5'}
+]);
+
+example('Vytvoření projektu','Příklad: vzorové instrukce projektu', slide(`<h1>📋 Vzorové instrukce projektu – zkopíruj a uprav</h1>
+<div class="three">
+<div id="vi1" class="phr"><h4>💼 Kancelář / firma</h4><div>Jsi asistent malé účetní firmy. Odpovídej česky, věcně a stručně. Čísla uváděj v tabulkách. Vycházej z přiložených dokumentů a cituj je. Když informace chybí, zeptej se. Vždy upozorni na termíny a rizika.</div></div>
+<div id="vi2" class="phr"><h4>🎓 Studium</h4><div>Jsi trpělivý lektor. Vysvětluj na příkladech, krok za krokem. Neříkej mi hned výsledek – nejdřív mi dej nápovědu. Na konci každého tématu mě vyzkoušej 3 otázkami a vyhodnoť odpovědi.</div></div>
+<div id="vi3" class="phr"><h4>🎙 Přepisy jednání</h4><div>Z přepisů vytvářej zápisy podle šablony sablona-zapisu.docx. Struktura: Účastníci, Témata, Rozhodnutí, Úkoly (kdo – co – do kdy). Nejasná místa označ [?]. Jména nezkracuj a nic nedomýšlej.</div></div></div>
+<div id="vi4" class="reveal note"><b>Šablona dobrých instrukcí:</b> KDO je Claude · PRO KOHO píše · JAK (jazyk, styl, délka) · FORMÁT · Z ČEHO vychází · CO NEDĚLAT</div>`),[
+ {text:'Tři vzorové instrukce, které si můžeš zkopírovat. První pro kancelář: role, jazyk, tabulky, citace a upozornění na termíny.',hl:'#vi1'},
+ {text:'Pro studium: Claude jako trpělivý lektor, který nejdřív napovídá a na konci tě vyzkouší.',hl:'#vi2'},
+ {text:'Pro přepisy jednání: přesná struktura zápisu, šablona a pravidla pro nejasná místa.',hl:'#vi3'},
+ {text:'Dobré instrukce vždy říkají: kdo je Claude, pro koho píše, jak, v jakém formátu, z čeho vychází a co nedělat.',show:'#vi4',hl:'#vi4'}
+]);
+
+example('Tajná slova: přesnost a správnost','Příklad: stejná otázka bez a s tajnými slovy', slide(`<h1>⚖️ Stejná otázka – bez a s tajnými slovy</h1>
+<div class="two">
+<div id="na" class="card cmp"><div class="tag r">✗ Bez tajných slov</div><div class="lbl">Zadání</div>„Jaká je výpovědní lhůta v této smlouvě?“<div class="lbl">Odpověď</div><div class="ans">„Výpovědní lhůta bývá obvykle 3 měsíce.“</div><small>⚠ obecná odpověď – možná vůbec neodpovídá smlouvě</small></div>
+<div id="wa" class="reveal card cmp"><div class="tag g">✓ S tajnými slovy</div><div class="lbl">Zadání</div>„Jaká je výpovědní lhůta? <b>Odpovídej jen podle smlouvy, cituj článek. Když to tam není, napiš NEVÍM. Upozorni na výjimky.</b>“<div class="lbl">Odpověď</div><div class="ans">„Čl. 8.2: <i>‚Výpovědní lhůta činí 2 měsíce a počíná běžet prvním dnem následujícího měsíce.‘</i> Pozor: čl. 8.4 umožňuje okamžitou výpověď při prodlení s platbou delším než 30 dnů.“</div><small>✓ přesné, ověřitelné, s upozorněním na výjimku</small></div></div>`),[
+ {text:'Porovnání: stejná otázka bez tajných slov. Claude odpoví obecně – a odpověď nemusí vůbec odpovídat tvé smlouvě.',hl:'#na'},
+ {text:'Teď s tajnými slovy: jen podle smlouvy, cituj článek, když to tam není, napiš NEVÍM, a upozorni na výjimky.',show:'#wa'},
+ {text:'Výsledek je přesný a ověřitelný – s citací článku. A navíc upozorní na výjimku, na kterou by tě ani nenapadlo se zeptat.',hl:'#wa'},
+ {text:'Stačilo přidat jednu větu. U důležitých věcí – smluv, peněz, zdraví – ji přidávej vždy.'}
+]);
+
+example('Přílohy, nástroje a artefakty','Příklad: analýza výpisu z banky', win(`<div class="split"><div class="convo top sm">
+<div id="bf" class="reveal bub u"><span class="fchip">📎 vypis-2026-11.csv</span></div>
+<div id="bq" class="reveal bub u">Roztřiď výdaje do kategorií, udělej graf a navrhni 3 úspory. Částky nezaokrouhluj a platby, které nedokážeš zařadit, vypiš zvlášť.</div>
+<div id="ba" class="reveal bub a">Hotovo – přehled s grafem je vpravo. 4 platby jsem nedokázal zařadit, najdeš je dole v artefaktu.</div></div>
+<div id="bart" class="reveal art"><div class="bh">📊 Výdaje – listopad 2026 <span class="chip">⬇ Stáhnout</span></div>
+<div class="bars"><div><span class="bl">Bydlení</span><i style="width:200px"></i><em>18 540 Kč</em></div><div><span class="bl">Jídlo</span><i style="width:100px"></i><em>9 212 Kč</em></div><div><span class="bl">Ostatní</span><i style="width:44px"></i><em>4 105 Kč</em></div><div><span class="bl">Doprava</span><i style="width:37px"></i><em>3 380 Kč</em></div><div><span class="bl">Zábava</span><i style="width:30px"></i><em>2 799 Kč</em></div></div>
+<div style="margin-top:10px;font-size:13px"><b>💡 3 úspory:</b> 1) 3 předplatná streamování → 1 (−458 Kč) 2) obědy z restaurace 2× týdně méně (−1 200 Kč) 3) změna tarifu mobilu (−300 Kč)</div>
+<div style="margin-top:8px;font-size:12.5px;color:#9a978e">Nezařazené platby: 4 – viz tabulka níže…</div></div></div>`,{a:'chats'}),[
+ {text:'Příklad: přetáhni do chatu výpis z banky ve formátu CSV nebo PDF. Citlivé údaje, třeba čísla účtů, můžeš předem začernit.',show:'#bf'},
+ {text:'Zadání: roztřiď výdaje do kategorií, udělej graf a navrhni úspory. Všimni si tajných slov: nezaokrouhluj a nezařazené platby vypiš zvlášť.',show:'#bq'},
+ {text:'Claude vytvoří artefakt s grafem a návrhy úspor. Můžeš ho stáhnout nebo dál upravovat.',show:'#ba,#bart',hl:'#bart'},
+ {text:'Pokračuj třeba: „Udělej z toho tabulku do Excelu“ nebo „Porovnej to s minulým měsícem“ – artefakt se aktualizuje.'}
+]);
+
+example('Využití v Code a Cowork','Příklad: Cowork – úklid složky Stažené soubory', win(`<div class="convo sm" style="max-width:720px;margin:0 auto">
+<div id="cu" class="reveal bub u">Utřiď složku Stažené soubory do podsložek podle typu. Nic nemaž, jen přesouvej. Na konci mi napiš přehled.</div>
+<div id="cperm" class="reveal perm">🔐 <b>Claude žádá o přístup ke složce</b><br><code>C:\\Users\\&lt;jméno&gt;\\Downloads</code><div class="acts"><span id="callow" class="pbtn sm">Povolit</span><span class="gbtn sm">Zamítnout</span></div></div>
+<div id="cplan" class="reveal bub a chk"><b>Plán:</b><div>☑ Projít 214 souborů a zjistit jejich typ</div><div>☑ Vytvořit složky Dokumenty, Obrázky, Instalačky, Archivy, Ostatní</div><div>☑ Přesunout soubory (nic nemazat)</div><div>☐ Napsat přehled</div></div>
+<div id="cres" class="reveal bub a">✅ <b>Hotovo:</b> 214 souborů → Dokumenty 58 · Obrázky 91 · Instalačky 23 · Archivy 17 · Ostatní 25. Nic nebylo smazáno. 6 duplicit jsem dal do složky „_Duplicity ke kontrole“.</div>
+<div id="cwinp" class="inputbox" style="min-height:70px"><span class="tx"></span><span class="ph">Popiš úkol pro Cowork…</span></div></div>`,{mode:'cowork'}),[
+ {text:'Cowork je určený pro delší samostatné úkoly v počítači. Přepni nahoře na Cowork.',target:'#tabCowork'},
+ {text:'Popiš úkol – a přidej bezpečnostní pojistku: „Nic nemaž, jen přesouvej.“',type:['#cwinp','Utřiď složku Stažené soubory do podsložek podle typu. Nic nemaž, jen přesouvej. Na konci mi napiš přehled.']},
+ {text:'Po odeslání si Claude vyžádá přístup ke složce. Povolíš jen to, co je opravdu potřeba.',set:['#cwinp',''],show:'#cu,#cperm'},
+ {text:'Po povolení sestaví plán a postupně ho plní. Průběh vidíš a můžeš ho kdykoli zastavit.',target:'#callow',hide:'#cperm',show:'#cplan'},
+ {text:'Na konci dostaneš přehled. Claude navíc našel duplicity – a protože měl zakázáno mazat, jen je odložil ke kontrole.',show:'#cres',hl:'#cres'}
+]);
+
+example('Claude Code: výběr pracovní složky','Příklad: Code – z přepisů hotové zápisy', win(`<div class="convo top sm" style="max-width:760px;margin:0 auto">
+<div id="ku" class="reveal bub u">Ze všech přepisů ve složce prepisy udělej zápisy podle pravidel v CLAUDE.md a ulož je do vystupy. Na konci vypiš, co bylo nejasné.</div>
+<div id="klog" class="reveal log">📖 Čtu CLAUDE.md<br>🔎 Hledám prepisy/*.txt – nalezeny 4 soubory<br>📖 Čtu 2026-11-jednani.txt, 2026-11-12-porada.txt…<br>✍️ Připravuji zápis 1 ze 4…</div>
+<div id="kperm" class="reveal perm">✏️ <b>Claude chce vytvořit soubor</b> <code>vystupy/ZAPIS_2026-11-05.md</code><div class="acts"><span class="pbtn sm">Povolit</span><span id="kall" class="gbtn sm">Povolit vždy v této relaci</span><span class="gbtn sm">Zamítnout</span></div></div>
+<div id="kres" class="reveal bub a">✅ Hotovo: 4 zápisy ve složce <b>vystupy</b>.<br>Nejasná místa (označena [?]): jméno účastníka v zápisu z 12. 11., termín úkolu „dodání nábytku“, částka u bodu 3 v zápisu z 26. 11.</div></div>`,{mode:'code'}),[
+ {text:'Zadej úkol jednou větou – s odkazem na pravidla v CLAUDE.md a s požadavkem vypsat nejasnosti.',show:'#ku'},
+ {text:'Claude postupně čte soubory. Každý krok vidíš v přehledu činností.',show:'#klog',hl:'#klog'},
+ {text:'Před zápisem souboru se v režimu „Ptát se“ zeptá. Volba „Povolit vždy v této relaci“ ušetří klikání u opakovaných kroků.',show:'#kperm'},
+ {text:'Výsledek: hotové zápisy ve složce a seznam nejasností ke kontrole. Výstupy vždy zkontroluj – hlavně jména, čísla a termíny.',target:'#kall',hide:'#kperm',show:'#kres'}
+]);
+
+example('Skilly – naučené postupy','Příklad: skill vytvořený rozhovorem', win(`<div class="convo top sm" style="max-width:760px;margin:0 auto">
+<div id="su1" class="reveal bub u">Vytvoř mi skill na zápisy z jednání. Používej šablonu sablona-zapisu.md.</div>
+<div id="sa1" class="reveal bub a">Než ho vytvořím: 1) Má platit ve všech projektech, nebo jen v tomto? 2) Kam ukládat výstupy? 3) Jak označit nejasná místa?</div>
+<div id="su2" class="reveal bub u">Jen v tomto projektu, do vystupy/, nejasnosti jako [?].</div>
+<div id="sa2" class="reveal bub a">✅ Vytvořeno: <code>.claude/skills/zapis-z-jednani/SKILL.md</code><br>Vyzkoušej: <code>/zapis-z-jednani prepisy/2026-12-porada.txt</code></div>
+<div id="su3" class="reveal bub u">/zapis-z-jednani prepisy/2026-12-porada.txt</div>
+<div id="sa3" class="reveal bub a">📄 Zápis uložen do vystupy/ZAPIS_2026-12-03.md – podle šablony, 2 místa označena [?].</div></div>`,{mode:'code'}),[
+ {text:'Skill nemusíš psát ručně. Stačí Claudovi říct, co má umět.',show:'#su1'},
+ {text:'Dobrý postup: Claude se nejdřív doptá na podrobnosti – kde má skill platit, kam ukládat a jak značit nejasnosti.',show:'#sa1,#su2'},
+ {text:'Pak skill vytvoří ve složce .claude\\skills a řekne ti, jak ho vyzkoušet.',show:'#sa2',hl:'#sa2'},
+ {text:'Od teď stačí napsat lomítko a název skillu. Postup bude pokaždé stejný – a když něco nesedí, řekni „uprav skill tak, aby…“.',show:'#su3,#sa3'}
+]);
+
+example('Konektory, MCP a pluginy','Příklad: příprava na schůzku z e-mailů a kalendáře', win(`<div class="convo top sm" style="max-width:760px;margin:0 auto">
+<div id="gu" class="reveal bub u">Zítra mám schůzku s firmou Novák. Najdi v e-mailech vše podstatné z posledního měsíce a v kalendáři čas schůzky. Připrav mi podklady na 1 stranu.</div>
+<div id="gt1" class="reveal toolc">🔌 Kalendář: hledám „Novák“ … nalezena 1 událost (čt 10:00, zasedačka B)</div>
+<div id="gt2" class="reveal toolc">🔌 Gmail: hledám „Novák“ za poslední měsíc … nalezeno 7 e-mailů</div>
+<div id="ga" class="reveal bub a">📋 <b>Podklady – schůzka Novák, čt 10:00, zasedačka B</b><br>Otevřené body: 1) cenová nabídka z 14. 11. (čekají na naše vyjádření) 2) posun termínu dodání na leden 3) reklamace faktury č. 2026-118.<br><b>Doporučení:</b> mít připravené stanovisko k ceně a nový harmonogram.</div>
+<div id="gn" class="reveal note" style="margin-top:0">🛡 Claude e-maily jen čte. Odeslat zprávu by mohl jen s tvým výslovným potvrzením.</div></div>`,{a:'chats'}),[
+ {text:'S připojeným Gmailem a Kalendářem stačí jedno zadání: co hledat, za jaké období a jaký výstup chceš.',show:'#gu'},
+ {text:'Claude sám prohledá kalendář i e-maily. Vidíš, který konektor používá a co našel.',show:'#gt1,#gt2'},
+ {text:'Výsledkem jsou stručné podklady s otevřenými body a doporučením.',show:'#ga',hl:'#ga'},
+ {text:'Bezpečnost: Claude e-maily jen čte. Odeslat zprávu by mohl jen s tvým výslovným potvrzením.',show:'#gn'}
+]);
+
+/* ===== šablony příkladů z různých oborů ===== */
+let EXN=0;
+const FLD=f=>`<div class="fld">${f}</div>`;
+/* konverzace: it=[[druh,html]] (u=uživatel, a=Claude, t=nástroj, p=povolení, l=log, n=poznámka); st=[[text, ukázat, zvýraznit, skrýt]] */
+function cEx(parent,title,o){const P='E'+(++EXN)+'_',id=n=>n==='art'?`#${P}art`:`#${P}i${n}`,K={u:'bub u',a:'bub a',t:'toolc',p:'perm',l:'log',n:'note'};
+ const items=o.it.map(([k,h],n)=>`<div id="${P}i${n}" class="reveal ${K[k]}"${k==='n'?' style="margin-top:0"':''}>${h}</div>`).join('');
+ const conv=`<div class="convo top sm"${o.art?'':' style="max-width:760px;margin:0 auto"'}>${FLD(o.f)}${items}</div>`;
+ const html=o.art?`<div class="split">${conv}<div id="${P}art" class="reveal art"><div class="bh">${o.art[0]}</div>${o.art[1]}</div></div>`:conv;
+ const m=s=>[].concat(s).map(id).join(',');
+ example(parent,title,win(html,{mode:o.mode||'chat',a:'chats'}),o.st.map(([text,s,h,x])=>{const r={text};if(s!=null)r.show=m(s);if(h!=null)r.hl=m(h);if(x!=null)r.hide=m(x);return r}))}
+/* projekt */
+function pEx(parent,title,o){const P='E'+(++EXN)+'_';
+ example(parent,title,win(`<div class="proj"><div class="pleft"><div>${FLD(o.f)}<div id="${P}t" class="pt">📁 ${o.name}</div><span class="muted">${o.desc}</span></div>
+<div id="${P}c" class="box" style="margin:0"><div class="bh">Chaty v projektu</div>${o.chats.map((c,n)=>`<div id="${P}c${n}" class="reveal file">💬 ${c}</div>`).join('')}</div></div>
+<div><div id="${P}i" class="box"><div class="bh">Instrukce</div><div class="small" style="font-size:12.5px">${o.instr}</div></div>
+<div id="${P}f" class="box"><div class="bh">Soubory <span class="plus">＋</span></div>${o.files.map(x=>`<div class="file">${x}</div>`).join('')}</div></div></div>`,{a:'projects'}),[
+ {text:o.s[0],hl:`#${P}t`},{text:o.s[1],hl:`#${P}i`},{text:o.s[2],hl:`#${P}f`},{text:o.s[3],show:o.chats.map((c,n)=>`#${P}c${n}`).join(','),hl:`#${P}c`}])}
+/* srovnání bez / s tajnými slovy */
+function kEx(parent,title,o){const P='E'+(++EXN)+'_';
+ example(parent,title,slide(`<h1>⚖️ ${o.h}</h1>${FLD(o.f)}<div class="two" style="margin-top:10px">
+<div id="${P}n" class="card cmp"><div class="tag r">✗ Bez tajných slov</div><div class="lbl">Zadání</div>„${o.q}“<div class="lbl">Odpověď</div><div class="ans">${o.bad}</div><small>⚠ ${o.badN}</small></div>
+<div id="${P}w" class="reveal card cmp"><div class="tag g">✓ S tajnými slovy</div><div class="lbl">Zadání</div>„${o.q} <b>${o.magic}</b>“<div class="lbl">Odpověď</div><div class="ans">${o.good}</div><small>✓ ${o.goodN}</small></div></div>`),[
+ {text:o.s[0],hl:`#${P}n`},{text:o.s[1],show:`#${P}w`},{text:o.s[2],hl:`#${P}w`}])}
+const PERM=(co,kde)=>`🔐 <b>${co}</b> <code>${kde}</code><div class="acts"><span class="pbtn sm">Povolit</span><span class="gbtn sm">Zamítnout</span></div>`;
+
+/* --- Rychlý dotaz: Chat v různých oborech --- */
+cEx('Rychlý dotaz bez projektu','Příklad: lékařská zpráva srozumitelně',{f:'🏥 Zdraví a rodina',it:[
+ ['u','Vysvětli mi srozumitelně tuto lékařskou zprávu: „hypertenze II. st., DM 2. typu na PAD, st. p. CMP 2019“.'],
+ ['a','Laicky: <b>hypertenze II. stupně</b> = středně vysoký krevní tlak · <b>DM 2. typu na PAD</b> = cukrovka 2. typu léčená tabletami · <b>st. p. CMP 2019</b> = stav po mozkové mrtvici v roce 2019.'],
+ ['u','Připrav mi 5 otázek, na které se zeptat lékaře při další kontrole.'],
+ ['a','1) Jaké hodnoty tlaku a cukru hlídat doma? 2) Na jaké vedlejší účinky léků dát pozor? 3) Jaká omezení platí pro pohyb a stravu? 4) Kdy přijít dřív? 5) Jsou potřeba další vyšetření?<br><i>Vysvětlení nenahrazuje lékaře – nejasnosti vždy konzultuj s ním.</i>']],st:[
+ ['Příklad ze zdravotnictví: lékařská zpráva plná zkratek. Vlož text a požádej o srozumitelné vysvětlení. Jméno a rodné číslo do textu nevkládej.',0],
+ ['Claude přeloží odborné zkratky do běžné řeči.',1,1],
+ ['Navazující otázka: připrav otázky pro lékaře. Výsledek si vezmeš s sebou na kontrolu.',[2,3],3],
+ ['U zdravotních témat Claude upozorní, že nenahrazuje lékaře. Rozhodnutí o léčbě vždy patří lékaři.']]});
+cEx('Rychlý dotaz bez projektu','Příklad: recept pro 40 lidí a nákupní seznam',{f:'🍽 Gastronomie',it:[
+ ['u','Mám recept na svíčkovou pro 4 osoby (vložený níže). Přepočítej ho na 40 porcí pro školní jídelnu a udělej nákupní seznam podle oddělení.'],
+ ['a','<b>Svíčková – 40 porcí</b><br>Maso: hovězí zadní 6 kg · Zelenina: kořenová zelenina 4 kg, cibule 1,5 kg · Mléčné: smetana 33 % 2,5 l …<br>⚠ Koření nenásob 10× – stačí asi 6×, jinak bude omáčka příliš výrazná.'],
+ ['u','Přidej alergeny podle čísel a odhad ceny surovin.'],
+ ['a','Alergeny: 1 (lepek), 7 (mléko), 9 (celer), 10 (hořčice). Odhad ceny surovin: cca 4 800 Kč – ověř podle aktuálního ceníku dodavatele.']],st:[
+ ['Příklad z gastronomie: přepočet receptu na velké množství. Vlož recept a řekni, kolik porcí potřebuješ.',0],
+ ['Claude přepočítá suroviny, seřadí je podle oddělení a upozorní na to, co se nenásobí lineárně – třeba koření.',1,1],
+ ['Doplň alergeny a odhad ceny. Ceny Claude jen odhaduje – vždy je ověř u dodavatele.',[2,3],3]]});
+cEx('Rychlý dotaz bez projektu','Příklad: cenová nabídka pro zákazníka',{f:'🔨 Řemeslo a služby',it:[
+ ['u','Napiš cenovou nabídku za naši malířskou firmu: vymalování 3 pokojů, celkem 160 m² stěn, 2 vrstvy, zakrytí nábytku v ceně. Sazba 45 Kč/m² za vrstvu, materiál 18 Kč/m². Výpočet rozepiš.'],
+ ['a','<b>Cenová nabídka – malování</b><br>Práce: 160 m² × 2 vrstvy × 45 Kč = 14 400 Kč<br>Materiál: 160 m² × 18 Kč = 2 880 Kč<br>Zakrytí nábytku: v ceně<br><b>Celkem: 17 280 Kč bez DPH</b>'],
+ ['u','Přidej platnost nabídky 30 dní a zahájení do 14 dnů od objednání. Uprav to jako e-mail zákazníkovi.'],
+ ['a','Dobrý den, děkujeme za poptávku. V příloze posíláme nabídku na vymalování 3 pokojů v celkové ceně 17 280 Kč bez DPH. Nabídka platí 30 dní, s pracemi začneme do 14 dnů od objednání. S pozdravem …']],st:[
+ ['Příklad pro řemeslníky: cenová nabídka. Zadej rozsah práce, sazby a co je v ceně – a požádej o rozepsaný výpočet.',0],
+ ['Claude spočítá jednotlivé položky i celkovou cenu. Každý řádek snadno zkontroluješ.',1,1],
+ ['Doplň obchodní podmínky a nech text převést do e-mailu, který rovnou pošleš.',[2,3],3]]});
+cEx('Rychlý dotaz bez projektu','Příklad: test pro 7. třídu',{f:'🎓 Školství',it:[
+ ['u','Připrav test na zlomky pro 7. třídu: 10 příkladů od nejlehčího po nejtěžší, varianty A a B a na konci klíč správných odpovědí.'],
+ ['a','<b>Test – zlomky, varianta A</b><br>1) 1/2 + 1/4 = ? 2) 3/5 − 1/10 = ? … 10) Slovní úloha: Pizza má 8 dílků, Petr snědl 3/8 a Jana 1/4. Kolik zbylo?<br><b>Varianta B</b> má stejnou obtížnost s jinými čísly. Klíč je na konci.'],
+ ['u','Úlohy 9 a 10 budou pro slabší žáky moc těžké. Přidej k nim nápovědu a udělej i verzi pro žáky se SPU.'],
+ ['a','✅ Upraveno: nápověda u úloh 9 a 10. Verze pro žáky se SPU: větší písmo, kratší zadání, každý příklad na samostatném řádku a víc místa na výpočet.']],st:[
+ ['Příklad ze školství: příprava testu. Uveď téma, ročník, počet příkladů, varianty a klíč.',0],
+ ['Claude připraví dvě rovnocenné varianty – sousedé v lavici neopíšou.',1,1],
+ ['Test přizpůsob třídě: nápovědy pro slabší žáky a upravená verze pro žáky se specifickými poruchami učení.',[2,3],3]]});
+
+/* --- Projekty v různých oborech --- */
+pEx('Vytvoření projektu','Příklad: projekt pro účetnictví OSVČ',{f:'📒 Účetnictví',name:'Daňové přiznání 2026 – OSVČ',desc:'Podklady k přiznání za rok 2026: příjmy, výdaje, zálohy na pojištění a termíny.',
+ instr:'Jsi pečlivý asistent pro účetnictví. Vycházej jen z přiložených dokladů a z pravidel v souboru pravidla.txt. Částky v Kč, výpočty rozepiš. Když údaj chybí, zeptej se. U zákonných limitů vždy uveď rok a zdroj a doporuč ověření u účetní.',
+ files:['📊 prijmy-2026.xlsx','📊 vydaje-2026.xlsx','📄 zalohy-zdravotni.pdf','📄 zalohy-socialni.pdf','📝 pravidla.txt'],
+ chats:['Kontrola kompletnosti dokladů','Paušální vs. skutečné výdaje – srovnání','Termíny podání a plateb','Otázky pro účetní'],
+ s:['Projekt pro účetnictví: název říká co a za jaký rok.','Instrukce hlídají přesnost: jen z dokladů, rozepsané výpočty a u zákonných limitů rok a zdroj.','Soubory: příjmy, výdaje a potvrzení o zálohách – vše, co je k přiznání potřeba.','Každá otázka má vlastní chat: kontrola dokladů, srovnání výdajů, termíny a otázky pro účetní.']});
+pEx('Vytvoření projektu','Příklad: projekt pro školní třídu',{f:'🎓 Školství',name:'Třída 6.B – školní rok 2026/27',desc:'Přípravy hodin dějepisu, pracovní listy, komunikace s rodiči a třídní akce.',
+ instr:'Pomáháš s výukou dějepisu pro 6. ročník podle ŠVP v souboru svp-dejepis.pdf. Piš srozumitelně pro jedenáctileté děti. E-maily rodičům věcně a vlídně. Nikdy nepracuj s celými jmény a známkami žáků – jen s iniciálami.',
+ files:['📄 svp-dejepis.pdf','📊 tematicky-plan.xlsx','📝 pravidla-tridy.txt','📄 sablona-email-rodicum.docx'],
+ chats:['Příprava: Pravěk – 3 hodiny','Pracovní list: Starověký Egypt','E-mail rodičům – školní výlet','Nápady na projektový den'],
+ s:['Projekt pro školu: třída a školní rok přímo v názvu.','Instrukce určují úroveň pro šesťáky a chrání soukromí žáků – jen iniciály.','Soubory: ŠVP, tematický plán, pravidla třídy a šablona e-mailu rodičům.','Chaty podle témat: přípravy hodin, pracovní listy, komunikace s rodiči a akce.']});
+pEx('Vytvoření projektu','Příklad: projekt pro malý e-shop',{f:'🛒 Obchod',name:'E-shop s kávou – marketing a zákazníci',desc:'Popisky produktů, newslettery, odpovědi zákazníkům a sezónní kampaně.',
+ instr:'Píšeš za e-shop s výběrovou kávou. Tón přátelský a odborný, zákazníkům tykáme. Parametry a ceny ber jen z produkty.xlsx – nikdy je nevymýšlej. Popisky nejvýše 80 slov. Ke každému textu navrhni 2 varianty nadpisu.',
+ files:['📊 produkty.xlsx','📄 vizualni-styl.pdf','📝 caste-dotazy.txt','📄 obchodni-podminky.pdf'],
+ chats:['Popisky – nové kávy z Etiopie','Newsletter – Vánoce','Odpovědi na reklamace','Kampaň – Black Friday'],
+ s:['Projekt pro e-shop: jeden projekt na marketing a komunikaci se zákazníky.','Instrukce určují tón, délku textů a hlavně zákaz vymýšlet parametry a ceny.','Soubory: tabulka produktů, vizuální styl, časté dotazy a obchodní podmínky.','Chaty podle úkolů: popisky, newslettery, reklamace a kampaně.']});
+
+/* --- Tajná slova v různých oborech --- */
+kEx('Tajná slova: přesnost a správnost','Příklad: otázka k léku',{f:'💊 Zdraví',h:'Otázka k léku – bez a s tajnými slovy',q:'Můžu tenhle lék kombinovat s alkoholem?',
+ bad:'„Obecně se alkohol s léky kombinovat nedoporučuje.“',badN:'obecná rada – neví, o jaký lék jde',
+ magic:'Odpovídej jen podle přiloženého příbalového letáku a cituj bod. Když tam odpověď není, napiš to a doporuč lékárníka.',
+ good:'„Bod 2 letáku: <i>‚Během léčby nepijte alkohol.‘</i> Bod 4 navíc uvádí ospalost jako častý nežádoucí účinek – po užití neřiď.“',goodN:'konkrétní, podle letáku, s dalším důležitým upozorněním',
+ s:['Zdravotní otázka bez tajných slov: obecná rada, která nemusí sedět na tvůj lék.','S tajnými slovy: jen podle letáku, cituj bod, a když odpověď chybí, doporuč lékárníka.','Odpověď je přesná, ověřitelná a upozorní i na další riziko. U zdraví vždy chtěj zdroj.']});
+kEx('Tajná slova: přesnost a správnost','Příklad: výpočet materiálu',{f:'🏗 Stavebnictví',h:'Kolik koupit dlažby – bez a s tajnými slovy',q:'Kolik dlažby potřebuju na podlahu koupelny 2,4 × 1,8 m?',
+ bad:'„Zhruba 5 m².“',badN:'bez výpočtu a bez rezervy na prořez',
+ magic:'Ukaž výpočet krok za krokem, přičti rezervu na prořez a zaokrouhli na celá balení po 1,44 m².',
+ good:'„2,4 × 1,8 = 4,32 m² · + 10 % prořez = 4,75 m² · 4,75 ÷ 1,44 = 3,3 → <b>4 balení (5,76 m²)</b>. Při diagonální pokládce počítej rezervu 15 %.“',goodN:'kontrolovatelný výpočet, rezerva i nákup na celá balení',
+ s:['Stavební otázka bez tajných slov: odhad bez výpočtu a bez rezervy.','S tajnými slovy: ukaž výpočet, přičti prořez a zaokrouhli na celá balení.','Každý krok jde zkontrolovat a výsledek rovnou odpovídá tomu, co koupíš v obchodě.']});
+kEx('Tajná slova: přesnost a správnost','Příklad: pracovní řád firmy',{f:'👥 Personalistika',h:'Dotaz na pracovní řád – bez a s tajnými slovy',q:'Kolik dní můžu pracovat z domova?',
+ bad:'„Běžně to bývají 1–2 dny v týdnu.“',badN:'obecný odhad, ne pravidlo vaší firmy',
+ magic:'Odpovídej jen podle přiloženého pracovního řádu, cituj článek a uveď, kdo to schvaluje. Když to tam není, napiš NEVÍM.',
+ good:'„Čl. 12.3: <i>‚Práce z domova je možná nejvýše 2 dny v týdnu po dohodě s přímým nadřízeným.‘</i> Čl. 12.5: během zkušební doby se práce z domova neposkytuje.“',goodN:'přesná citace, kdo schvaluje, i výjimka',
+ s:['Personální otázka bez tajných slov: odpověď podle toho, jak to „bývá“, ne jak to platí u vás.','S tajnými slovy: jen podle pracovního řádu, s citací a s tím, kdo schvaluje.','Výsledek je přesný a navíc upozorní na výjimku ve zkušební době.']});
+kEx('Tajná slova: přesnost a správnost','Příklad: zdroje k seminární práci',{f:'📚 Studium a výzkum',h:'Zdroje k seminárce – bez a s tajnými slovy',q:'Doporuč mi odborné zdroje o vlivu sociálních sítí na spánek dospívajících.',
+ bad:'„Novák, J. (2021): Sítě a spánek. Praha.“ <i>(takový zdroj nemusí vůbec existovat)</i>',badN:'riziko vymyšlené citace',
+ magic:'Použij hledání na webu, uveď jen zdroje s odkazem, které opravdu existují, a ke každému napiš, co z něj plyne. Nic si nevymýšlej.',
+ good:'„Dohledal jsem 4 studie s odkazy: 1) přehledová studie z roku 2023 – večerní čas u obrazovky souvisí s kratším spánkem … U zdroje 3 je volně dostupný jen abstrakt.“',goodN:'ověřitelné odkazy a přiznání, co dostupné není',
+ s:['Studijní otázka bez tajných slov: Claude může nabídnout citaci, která neexistuje.','S tajnými slovy: hledání na webu, jen skutečné zdroje s odkazem a co z nich plyne.','Každý zdroj si otevřeš a ověříš. U seminárek a prací tohle pravidlo používej vždy.']});
+
+/* --- Přílohy a artefakty v různých oborech --- */
+cEx('Přílohy, nástroje a artefakty','Příklad: měření z výroby – graf a odchylky',{f:'🏭 Výroba',it:[
+ ['u','<span class="fchip">📎 mereni-linka2-listopad.csv</span><br>Udělej graf teploty lisu po týdnech a vypiš dny mimo toleranci 180–195 °C. Nic neodhaduj, pracuj jen s daty.'],
+ ['a','Hotovo – graf a tabulka odchylek jsou vpravo. 3 dny mimo toleranci, všechny na noční směně.']],
+ art:['📈 Teplota lisu – linka 2, listopad','<div class="bars"><div><span class="bl">Týden 1</span><i style="width:186px"></i><em>Ø 186 °C</em></div><div><span class="bl">Týden 2</span><i style="width:191px"></i><em>Ø 191 °C</em></div><div><span class="bl">Týden 3</span><i style="width:188px"></i><em>Ø 188 °C</em></div><div><span class="bl">Týden 4</span><i style="width:184px"></i><em>Ø 184 °C</em></div></div><table style="margin-top:8px"><tr><th>Den</th><th>Hodnota</th><th>Směna</th></tr><tr><td>7. 11.</td><td>199 °C</td><td>noční</td></tr><tr><td>13. 11.</td><td>197 °C</td><td>noční</td></tr><tr><td>24. 11.</td><td>177 °C</td><td>noční</td></tr></table>'],st:[
+ ['Příklad z výroby: přilož export z měření ve formátu CSV.',0],
+ ['Zadání obsahuje toleranci a tajná slova: nic neodhaduj, pracuj jen s daty.',null,0],
+ ['Claude vytvoří graf a tabulku odchylek – a všimne si souvislosti s noční směnou.',[1,'art'],'art'],
+ ['Pokračuj třeba: „Napiš z toho krátkou zprávu pro vedoucího výroby.“']]});
+cEx('Přílohy, nástroje a artefakty','Příklad: fotky bytu a inzerát',{f:'🏠 Reality',it:[
+ ['u','<span class="fchip">🖼 6 fotek bytu</span> <span class="fchip">📄 PENB.pdf</span><br>Napiš inzerát na prodej bytu 2+kk, 54 m², Olomouc. Popisuj jen to, co je vidět na fotkách a v dokumentech.'],
+ ['a','Inzerát je vpravo. Na fotkách není vidět sklep ani parkování – doplň, jestli k bytu patří.']],
+ art:['🏠 Inzerát – byt 2+kk, Olomouc','<b>Světlý byt 2+kk s balkonem, 54 m²</b><p style="font-size:13px;line-height:1.5;margin:6px 0">Nabízíme k prodeji světlý byt 2+kk s balkonem orientovaným do dvora. Byt prošel rekonstrukcí: nová kuchyňská linka, plovoucí podlaha a koupelna se sprchovým koutem. Energetická třída C (podle PENB).</p><div class="ex">Varianta titulku: „Zrekonstruovaný 2+kk s balkonem do klidného dvora“</div>'],st:[
+ ['Příklad z realit: přilož fotky bytu a průkaz energetické náročnosti.',0],
+ ['Tajná slova: popisuj jen to, co je vidět. Inzerát pak neslibuje nic, co byt nemá.',null,0],
+ ['Claude napíše inzerát s variantou titulku a upozorní na údaje, které na fotkách chybí.',[1,'art'],'art']]});
+cEx('Přílohy, nástroje a artefakty','Příklad: přihlášky na akci',{f:'🤝 Neziskovky a akce',it:[
+ ['u','<span class="fchip">📊 prihlasky-beh-2027.xlsx</span><br>Spočítej přihlášené podle kategorií, najdi duplicity a připrav potvrzovací e-mail. Osobní údaje do výstupu nekopíruj.'],
+ ['a','Přehled je vpravo. 2 přihlášky jsou zdvojené – nechávám je ke kontrole.']],
+ art:['🏃 Charitativní běh 2027 – přihlášky','<table><tr><th>Kategorie</th><th>Počet</th></tr><tr><td>Děti do 15 let</td><td>48</td></tr><tr><td>Dospělí 5 km</td><td>136</td></tr><tr><td>Dospělí 10 km</td><td>87</td></tr><tr><td>Rodinný běh</td><td>22</td></tr><tr><th>Celkem</th><th>293</th></tr></table><div class="ex" style="margin-top:8px">E-mail: „Děkujeme za přihlášku na Charitativní běh 2027! Start je v 10:00 …“</div>'],st:[
+ ['Příklad pro neziskovky: tabulka přihlášek na akci.',0],
+ ['Zadání chrání osobní údaje: ve výstupu jen počty, žádná jména.',null,0],
+ ['Výsledek: přehled podle kategorií, kontrola duplicit a hotový potvrzovací e-mail.',[1,'art'],'art']]});
+cEx('Přílohy, nástroje a artefakty','Příklad: fotka poznámek a kartičky',{f:'🎓 Studium',it:[
+ ['u','<span class="fchip">🖼 foto-sesit-biologie.jpg</span><br>Přepiš poznámky z fotky, doplň chybějící pojmy a udělej z nich 5 kartiček na procvičení. Nečitelná místa označ [?].'],
+ ['a','Přepis a kartičky jsou vpravo. Dvě slova se nedala přečíst – jsou označená [?].']],
+ art:['🧬 Buňka – přepis a kartičky','<div style="font-size:13px;line-height:1.5">Buňka je základní stavební jednotka organismů. Části: jádro, mitochondrie, ribozomy, [?] …</div><table style="margin-top:8px"><tr><th>Otázka</th><th>Odpověď</th></tr><tr><td>Co dělá mitochondrie?</td><td>vyrábí energii</td></tr><tr><td>Kde je DNA?</td><td>hlavně v jádře</td></tr><tr><td>Co jsou ribozomy?</td><td>místa tvorby bílkovin</td></tr></table>'],st:[
+ ['Příklad ze studia: vyfoť stránku sešitu a nahraj ji do chatu.',0],
+ ['Claude přepíše i ručně psaný text. Nečitelná místa poctivě označí, místo aby hádal.',[1,'art'],'art'],
+ ['Kartičky můžeš rovnou používat: „Zkoušej mě z nich jednu po druhé.“']]});
+
+/* --- Cowork v různých oborech --- */
+cEx('Využití v Code a Cowork','Příklad: Cowork – faktury z PDF do tabulky',{mode:'cowork',f:'📒 Účetnictví',it:[
+ ['u','Ze všech PDF faktur ve složce Faktury_2026-11 udělej tabulku v Excelu: dodavatel, IČO, číslo faktury, datum, splatnost, základ, DPH, celkem. Původní soubory neměň.'],
+ ['p',PERM('Claude žádá o přístup ke složce','Dokumenty\\Faktury_2026-11')],
+ ['l','📖 Čtu 37 PDF…<br>🔎 Hledám IČO, částky a data…<br>📊 Vytvářím faktury-2026-11.xlsx'],
+ ['a','✅ Hotovo: 37 faktur v tabulce faktury-2026-11.xlsx, součet 412 380 Kč s DPH. U 2 špatně naskenovaných faktur jsou údaje označené žlutě ke kontrole.']],st:[
+ ['Příklad z účetnictví: faktury do tabulky. V Coworku popiš sloupce a přidej pojistku: původní soubory neměň.',0],
+ ['Claude si vyžádá přístup jen ke složce s fakturami.',1,1],
+ ['Průběh vidíš v přehledu činností.',2,2,1],
+ ['Výsledek je tabulka a seznam faktur ke kontrole. Čísla z nekvalitních skenů vždy zkontroluj.',3,3]]});
+cEx('Využití v Code a Cowork','Příklad: Cowork – fotky z akce na web',{mode:'cowork',f:'📷 Fotografie a média',it:[
+ ['u','Ve složce Svatba_2026-06 zmenši všechny fotky na 2000 px po delší straně, přejmenuj je podle data a času pořízení a ulož do nové složky Web. Originály nech beze změny.'],
+ ['l','🖼 Nalezeno 486 fotek (JPG)<br>📐 Zmenšuji na 2000 px…<br>✏️ Přejmenovávám: 2026-06-14_15-32-08.jpg…'],
+ ['a','✅ Hotovo: 486 fotek ve složce Web (312 MB místo 4,1 GB). Originály jsou beze změny. 3 fotky neměly datum pořízení – jmenují se bez_data_1 až 3.'],
+ ['n','💡 Opakovaný úkol si můžeš v Coworku uložit jako naplánovaný.']],st:[
+ ['Příklad pro fotografy: hromadná úprava fotek. Zadej rozměr, pravidlo pro názvy a pojistku pro originály.',0],
+ ['Claude zpracuje stovky fotek sám. Ty mezitím děláš něco jiného.',1,1],
+ ['Na konci dostaneš souhrn i s výjimkami – fotkami bez data.',[2,3],2]]});
+cEx('Využití v Code a Cowork','Příklad: Cowork – třídění dokumentů klientů',{mode:'cowork',f:'⚖️ Advokátní kancelář',it:[
+ ['u','Ve složce Sken_inbox roztřiď dokumenty do složek klientů podle spisové značky na první straně. Nic nemaž. Co nepoznáš, dej do složky _K_roztrideni.'],
+ ['p',PERM('Claude žádá o přístup ke složkám','Sken_inbox, Klienti')],
+ ['l','📖 Čtu 64 dokumentů…<br>🔎 Hledám spisové značky…<br>📁 Přesouvám do Klienti\\…'],
+ ['a','✅ 58 dokumentů zařazeno k 19 klientům. 6 dokumentů bez čitelné spisové značky je ve složce _K_roztrideni. Nic nebylo smazáno.'],
+ ['n','🛡 U klientských dokumentů nejdřív ověř pravidla kanceláře pro používání AI.']],st:[
+ ['Příklad z advokacie: třídění naskenovaných dokumentů. Zadej pravidlo třídění a co dělat s nejasnými případy.',0],
+ ['Claude potřebuje přístup ke dvěma složkám – ke vstupní a ke složce klientů.',1,1],
+ ['Výsledek: roztříděné dokumenty a hromádka k ručnímu roztřídění. Nic nezmizelo.',[2,3],3,1],
+ ['U citlivých dat vždy nejdřív ověř pravidla své organizace.',4,4]]});
+cEx('Využití v Code a Cowork','Příklad: Cowork – popisky produktů z tabulky',{mode:'cowork',f:'🛒 E-shop',it:[
+ ['u','Z tabulky produkty.xlsx napiš ke každému z 30 produktů popisek do 60 slov ve stylu ukazka-popisku.txt a ulož je do nového sloupce. Parametry ber jen z tabulky.'],
+ ['l','📊 Čtu produkty.xlsx – 30 řádků<br>📖 Čtu ukazka-popisku.txt<br>✍️ Píšu popisky 1–30…'],
+ ['a','✅ Sloupec „Popisek“ doplněn u 30 produktů, uloženo jako produkty-s-popisky.xlsx (původní soubor beze změny). U 4 produktů chyběla gramáž – v popisku je [doplnit].'],
+ ['a','<b>Ukázka – Etiopie Yirgacheffe:</b> Květinová, jemná a svěží káva s tóny citrusů a jasmínu. Ideální na filtr. 250 g, zrnková.']],st:[
+ ['Příklad z e-shopu: hromadné popisky produktů. Přidej ukázku stylu a zákaz vymýšlet parametry.',0],
+ ['Claude projde tabulku a napíše popisky jeden po druhém.',1,1],
+ ['Chybějící údaje nevymýšlí – označí je k doplnění. Ukázku zkontroluj, než popisky zveřejníš.',[2,3],3]]});
+
+/* --- Claude Code v různých oborech --- */
+cEx('Claude Code: výběr pracovní složky','Příklad: Code – oprava formuláře na webu',{mode:'code',f:'💻 Weby',it:[
+ ['u','Na webu ve složce moje-stranky nefunguje kontaktní formulář – po odeslání se nic nestane. Najdi příčinu, oprav ji a ověř, že to funguje. Nejdřív mi napiš plán.'],
+ ['a','<b>Plán:</b> 1) projdu kontakt.html a form.js 2) najdu chybu 3) opravím ji 4) ověřím odeslání v prohlížeči. Mám pokračovat?'],
+ ['l','📖 Čtu kontakt.html, js/form.js<br>🐞 Chyba: form.js hledá prvek #contact-form, stránka má #kontakt-form<br>✏️ Upravuji js/form.js (1 řádek)<br>🌐 Test v prohlížeči: formulář odeslán ✓'],
+ ['a','✅ Opraveno: překlep v názvu prvku. Formulář je otestovaný – zpráva se odešle a zobrazí se poděkování.']],st:[
+ ['Příklad z webů: nefunkční formulář. Popiš, co nefunguje, a chtěj nejdřív plán.',0],
+ ['Claude navrhne postup a počká na tvé schválení.',1,1],
+ ['Pak najde příčinu, opraví ji a sám ověří v prohlížeči, že to funguje.',2,2],
+ ['Výsledek: oprava i potvrzení, že je otestovaná. „Ověř, že to funguje“ jsou důležitá tajná slova.',3,3]]});
+cEx('Claude Code: výběr pracovní složky','Příklad: Code – denní exporty v jednom reportu',{mode:'code',f:'🚚 Logistika',it:[
+ ['u','Ve složce exporty přibývá každý den CSV se zásilkami. Napiš skript, který je spojí, spočítá zásilky a zpoždění podle dopravce a uloží report do Excelu. Ověř ho na listopadu.'],
+ ['l','🔎 Nalezeno 30 souborů exporty/2026-11-*.csv<br>✍️ Vytvářím skript slouc_exporty.py<br>▶ Spouštím test na listopadu…<br>📊 Uloženo: report-2026-11.xlsx'],
+ ['a','✅ Hotovo: 4 812 zásilek, zpožděno 6,3 %. Nejvíc zpoždění má Dopravce B (11 %). Příště stačí spustit <code>python slouc_exporty.py</code>.'],
+ ['n','💡 Skript zůstane ve složce – příští měsíc ho jen spustíš.']],st:[
+ ['Příklad z logistiky: denní exporty spojené do jednoho reportu.',0],
+ ['Claude napíše skript a rovnou ho vyzkouší na skutečných datech.',1,1],
+ ['Výsledek: report v Excelu a skript, který použiješ znovu každý měsíc.',[2,3],2]]});
+cEx('Claude Code: výběr pracovní složky','Příklad: Code – vyhodnocení dotazníku',{mode:'code',f:'🔬 Výzkum a analýza',it:[
+ ['u','V souboru dotaznik.xlsx jsou odpovědi 412 respondentů. Vyčisti data (prázdné a duplicitní řádky), udělej grafy k otázkám 1–8 a krátkou zprávu se závěry. Každý závěr podlož čísly.'],
+ ['l','📊 Čtu dotaznik.xlsx – 412 řádků<br>🧹 Odstraněno 9 prázdných a 3 duplicitní → 400 odpovědí<br>📈 Ukládám 8 grafů do složky grafy/<br>✍️ Píšu zprava.md'],
+ ['a','✅ Zpráva je hotová. Hlavní závěr: 62 % respondentů (248 ze 400) preferuje online formu. Grafy jsou ve složce grafy/, postup čištění dat je popsaný na konci zprávy.']],st:[
+ ['Příklad z výzkumu: vyhodnocení dotazníku. Řekni, jak data vyčistit, co vykreslit a že závěry chceš podložit čísly.',0],
+ ['Claude data vyčistí a vypíše, co přesně odstranil – výsledek je ověřitelný.',1,1],
+ ['Zpráva obsahuje čísla i postup. Tak ji můžeš obhájit i před dalšími lidmi.',2,2]]});
+cEx('Claude Code: výběr pracovní složky','Příklad: Code – smlouvy z šablony a tabulky',{mode:'code',f:'🏢 Kancelář a administrativa',it:[
+ ['u','Podle šablony smlouva-sablona.docx a tabulky najemnici.xlsx vytvoř pro každého nájemníka smlouvu do složky smlouvy/. Když v tabulce něco chybí, smlouvu nevytvářej a vypiš to.'],
+ ['l','📖 Čtu šablonu – 9 polí k vyplnění<br>📊 Čtu najemnici.xlsx – 26 řádků'],
+ ['p',PERM('Claude chce vytvořit 24 souborů ve složce','smlouvy/')],
+ ['a','✅ Vytvořeno 24 smluv. 2 nevytvořeny – chybí datum začátku nájmu (řádek 7) a číslo bytu (řádek 19).']],st:[
+ ['Příklad z kanceláře: hromadné smlouvy ze šablony a tabulky.',0],
+ ['Claude nejdřív zjistí, která pole šablona obsahuje, a projde tabulku.',1,1],
+ ['Před vytvořením souborů požádá o povolení.',2,2],
+ ['Neúplné řádky přeskočí a vypíše je. Žádná smlouva s prázdným polem nevznikne.',3,3,2]]});
+
+/* --- Skilly v různých oborech --- */
+cEx('Skilly – naučené postupy','Příklad: skill na denní menu',{f:'🍽 Restaurace',it:[
+ ['u','Vytvoř skill „denni-menu“: z mého seznamu surovin navrhne polévku a 3 hlavní jídla, ke každému alergeny a odhad nákladů na porci.'],
+ ['a','Než ho vytvořím: 1) Pro kolik porcí? 2) Má být vždy jedno jídlo vegetariánské? 3) Jaký formát – tabulka na tisk?'],
+ ['u','80 porcí, vždy 1 vegetariánské jídlo, tabulka na A4.'],
+ ['a','✅ Skill denni-menu je hotový. Stačí napsat: „denní menu: kuřecí stehna, brambory, cuketa, čočka…“']],st:[
+ ['Příklad z restaurace: skill, který každý den navrhne menu ze surovin.',0],
+ ['Claude se doptá na podrobnosti, aby skill fungoval přesně podle tvé kuchyně.',[1,2],1],
+ ['Od teď stačí napsat suroviny – menu, alergeny i náklady přijdou vždy ve stejné podobě.',3,3]]});
+cEx('Skilly – naučené postupy','Příklad: skill na inzeráty práce',{f:'👥 Personalistika',it:[
+ ['u','Inzeráty píšeme pokaždé jinak. Udělej skill „inzerat-prace“ podle našeho nejlepšího inzerátu (přikládám) – stejná struktura, tón a povinné údaje.'],
+ ['a','✅ Skill vytvořen. Struktura: O nás · Co budeš dělat · Co nabízíme · Koho hledáme · Mzda a benefity · Jak se přihlásit. Skill hlídá, aby byla uvedená mzda a text neobsahoval diskriminační formulace.'],
+ ['u','inzerát práce: skladník, Brno, ranní směny, 32 000 Kč'],
+ ['a','📄 Inzerát je hotový podle firemní šablony – se mzdou, popisem směn a kontaktem.']],st:[
+ ['Příklad z personalistiky: jednotné inzeráty. Jako vzor přilož svůj nejlepší inzerát.',0],
+ ['Claude z něj vytvoří skill se strukturou a kontrolou povinných údajů.',1,1],
+ ['Každý další inzerát pak vznikne z pár slov – a vypadá vždy stejně profesionálně.',[2,3],3]]});
+cEx('Skilly – naučené postupy','Příklad: skill na kontrolu faktur',{mode:'code',f:'📒 Účetnictví',it:[
+ ['u','Vytvoř skill „kontrola-faktury“, který u každé faktury zkontroluje povinné náležitosti, výpočet DPH a splatnost a vypíše jen problémy.'],
+ ['a','✅ Vytvořeno: <code>.claude/skills/kontrola-faktury/SKILL.md</code> – kontrolní seznam náležitostí, přepočet DPH, kontrola IČO a splatnosti.'],
+ ['u','/kontrola-faktury Faktury_2026-11/'],
+ ['a','🔎 Zkontrolováno 37 faktur. Problémy: 2× chybí DIČ odběratele · 1× nesedí DPH o 0,50 Kč (zaokrouhlení) · 1× už uplynula splatnost.']],st:[
+ ['Příklad z účetnictví: skill na kontrolu faktur v Claude Code.',0],
+ ['Skill obsahuje kontrolní seznam – kontrola proběhne pokaždé stejně důkladně.',1,1],
+ ['Spustíš ho lomítkem a složkou. Výstupem jsou jen problémy, ne stovky řádků „v pořádku“.',[2,3],3]]});
+cEx('Skilly – naučené postupy','Příklad: skill na pracovní listy',{f:'🎓 Školství',it:[
+ ['u','Udělej skill „pracovni-list“: k tématu vytvoří pracovní list na 1 stranu A4 – 3 úlohy různé obtížnosti, 1 doplňovačku, místo na odpovědi a řešení na zvláštní stránce.'],
+ ['a','✅ Skill je hotový. Když neuvedeš ročník, zeptá se na něj.'],
+ ['u','pracovní list: Koloběh vody, 4. třída'],
+ ['a','📄 Pracovní list „Koloběh vody“ pro 4. třídu – 1 strana A4 a řešení. Ke stažení jako Word.']],st:[
+ ['Příklad ze školství: skill na pracovní listy. Popiš přesně, jak má list vypadat.',0],
+ ['Skill si pamatuje formát. Na chybějící údaje, třeba ročník, se zeptá.',1,1],
+ ['Každý další list vznikne z jedné věty – vždy ve stejné struktuře.',[2,3],3]]});
+
+/* --- Konektory v různých oborech --- */
+cEx('Konektory, MCP a pluginy','Příklad: Google Disk – rozdíly ve verzích smlouvy',{f:'⚖️ Právo a obchod',it:[
+ ['u','Na Google Disku najdi dvě poslední verze smlouvy s firmou Alfa a vypiš všechny rozdíly v tabulce: článek, původní znění, nové znění, dopad na nás.'],
+ ['t','🔌 Google Drive: hledám „smlouva Alfa“ … nalezeny 2 verze (v3 z 12. 11., v4 z 28. 11.)'],
+ ['a','<b>Rozdíly v4 oproti v3:</b> čl. 5 – splatnost 30 → 60 dní (⚠ horší cash-flow) · čl. 9 – smluvní pokuta 0,05 % → 0,1 % denně · čl. 12 – nově automatické prodloužení o rok.'],
+ ['n','💡 Pokračuj: „Navrhni protinávrh k článkům 5 a 9.“ Odeslání nech na sobě.']],st:[
+ ['Příklad z práva a obchodu: porovnání dvou verzí smlouvy na Google Disku.',0],
+ ['Claude najde obě verze sám – stačí říct, o jakou smlouvu jde.',1,1],
+ ['Rozdíly dostaneš přehledně i s dopadem. Změny v neprospěch jsou hned vidět.',[2,3],2]]});
+cEx('Konektory, MCP a pluginy','Příklad: Kalendář – naplánování schůzek',{f:'💼 Obchod',it:[
+ ['u','Najdi v mém kalendáři příští týden tři volné hodinové bloky dopoledne pro schůzky s klienty. Nic nevytvářej bez mého potvrzení.'],
+ ['t','🔌 Kalendář: čtu příští týden … nalezeno 7 volných dopolední'],
+ ['a','Návrh: út 9:00–10:00 · st 10:30–11:30 · pá 8:30–9:30. Mám je vytvořit jako události „Schůzka – klient“?'],
+ ['u','Ano, jen pátek posuň na 9:00.'],
+ ['t','🔌 Kalendář: vytvořeny 3 události ✓']],st:[
+ ['Příklad z obchodu: hledání volných termínů v kalendáři.',0],
+ ['Claude projde kalendář a navrhne termíny. Díky pojistce nic nevytvoří sám.',[1,2],2],
+ ['Po tvém potvrzení, i s úpravou, události vytvoří.',[3,4],4]]});
+cEx('Konektory, MCP a pluginy','Příklad: Gmail – dotazy zákazníků',{f:'🛒 E-shop',it:[
+ ['u','Projdi v Gmailu nevyřízené dotazy zákazníků z tohoto týdne, roztřiď je podle tématu a ke každému připrav koncept odpovědi. Nic neodesílej.'],
+ ['t','🔌 Gmail: hledám nepřečtené e-maily od zákazníků … 14 zpráv'],
+ ['a','<b>Přehled:</b> doprava a doručení 6 · reklamace 4 · dotaz na produkt 3 · faktura 1.<br>✍️ Připraveno 14 konceptů odpovědí – najdeš je v Gmailu v Konceptech.'],
+ ['n','🛡 Koncepty se neodesílají samy. Před odesláním je zkontroluj.']],st:[
+ ['Příklad z e-shopu: vyřizování dotazů zákazníků přes Gmail.',0],
+ ['Claude projde schránku a dotazy roztřídí podle témat.',[1,2],2],
+ ['Odpovědi připraví jako koncepty. Odeslání je vždy na tobě.',3,3]]});
+cEx('Konektory, MCP a pluginy','Příklad: týdenní report z úkolů a dokumentů',{f:'📋 Projektové řízení',it:[
+ ['u','Z nástroje na úkoly (třeba Asana) a ze sdíleného Disku udělej týdenní report projektu Nový sklad: hotovo, rozpracováno, zpožděno, rizika.'],
+ ['t','🔌 Asana: projekt „Nový sklad“ … 46 úkolů'],
+ ['t','🔌 Google Drive: zápisy z porad tento týden … 2 dokumenty'],
+ ['a','<b>Týdenní report – Nový sklad</b><br>✅ Hotovo 9 · 🔄 Rozpracováno 14 · ⚠ Zpožděno 3 (elektro, regály, kolaudace)<br><b>Riziko:</b> posun kolaudace o 2 týdny ohrozí termín otevření.']],st:[
+ ['Příklad z projektového řízení: týdenní report ze dvou připojených služeb.',0],
+ ['Claude spojí data z nástroje na úkoly a ze zápisů z porad.',[1,2]],
+ ['Výsledkem je report se stavem úkolů a hlavním rizikem – připravený k odeslání vedení.',3,3]]});
+
+/* seřazení: příklady hned za svou kapitolu, číslování 5 → 5.1, 5.2 */
+{const mains=SC.filter(s=>!s.ex),ord=[];
+ mains.forEach((m,i)=>{m.num=i+1;ord.push(m);SC.filter(s=>s.ex===m.title).forEach((e,k)=>{e.num=`${i+1}.${k+1}`;ord.push(e)})});
+ if(ord.length!==SC.length)console.error('Některý příklad nemá nadřazenou kapitolu');
+ SC.length=0;SC.push(...ord);}
+const MAINS=SC.filter(s=>!s.ex).length;
+const label=s=>s.ex?`Příklad ${s.num}`:`Kapitola ${s.num}/${MAINS}`;
+
+/* ================= přehrávač ================= */
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),sceneEl=$('#scene'),cur=$('#cursor'),sub=$('#sub'),vp=$('#vp');
+let si=0,st=0,playing=false,token=0,timers=[],speed=1,voiceOn=true,csVoice=null;
+const offsets=[];let total=0;SC.forEach(s=>{offsets.push(total);total+=s.steps.length});
+
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function clearAll(){timers.forEach(clearTimeout);timers=[];token++;if('speechSynthesis' in window)speechSynthesis.cancel()}
+function q(sel,root=sceneEl){return sel?[...root.querySelectorAll(sel)]:[]}
+function fit(){const w=vp.clientWidth,h=vp.clientHeight,k=Math.min(w/1280,h/720);stage.style.transform=`translate(${(w-1280*k)/2}px,${(h-720*k)/2}px) scale(${k})`}
+addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>setTimeout(fit,50));
+
+function render(i){sceneEl.innerHTML=`<div class="chip-top"><b>${label(SC[i])}</b>${SC[i].title}</div>`+SC[i].html}
+function pos(sel){const el=q(sel)[0];if(!el)return null;const r=el.getBoundingClientRect(),s=stage.getBoundingClientRect(),k=s.width/1280;if(!r.width)return null;return{x:(r.left-s.left+r.width/2)/k,y:(r.top-s.top+r.height/2)/k}}
+function moveCursor(sel,anim,click){const p=pos(sel);if(!p)return;cur.classList.toggle('noanim',!anim);cur.style.left=(p.x-4)+'px';cur.style.top=(p.y-3)+'px';
+ if(anim&&click)later(()=>{const r=document.createElement('div');r.className='ripple';r.style.left=p.x+'px';r.style.top=p.y+'px';stage.appendChild(r);setTimeout(()=>r.remove(),700)},950)}
+function effects(s,anim,my,root=sceneEl){
+ q(s.hide,root).forEach(e=>{e.classList.remove('on');if(!e.classList.contains('reveal'))e.classList.add('gone')});
+ q(s.show,root).forEach(e=>{e.classList.remove('gone');e.classList.add('on')});
+ if(s.set)q(s.set[0],root).forEach(e=>{(e.querySelector('.tx')||e).textContent=s.set[1]});
+ if(s.type){const e=q(s.type[0],root)[0],t=e.querySelector('.tx')||e,txt=s.type[1];
+  if(!anim)t.textContent=txt;else{t.textContent='';let n=0;const tick=()=>{if(my!==token)return;t.textContent=txt.slice(0,++n);if(n<txt.length)later(tick,30/speed)};tick()}}
+ if(anim)q(s.hl).forEach(e=>e.classList.add('hl'));
+}
+function applyStep(k,anim){const s=SC[si].steps[k],my=token;
+ if(anim){sceneEl.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));sub.textContent=s.text}
+ if(s.target)moveCursor(s.target,anim,true);else if(s.type)moveCursor(s.type[0],anim,false);
+ if(anim&&s.target)later(()=>{if(my===token)effects(s,true,my)},1000/Math.max(speed,1));else effects(s,anim,my);
+ if(anim&&!s.target&&s.type)later(()=>{},0);
+}
+function clean(t){return t.replace(/\\/g,' ').replace(/→/g,', ').replace(/[„“]/g,'').replace(/\+/g,' plus ').replace(/@/g,'zavináč ').replace(/\.claude/g,' tečka klód').replace(/CLAUDE\.md/g,'klód em dé').replace(/\.md/g,' tečka em dé')}
+function playStep(){applyStep(st,true);ui();if(!playing)return;const my=token,s=SC[si].steps[st];let done=false;
+ const fin=()=>{if(done||my!==token)return;done=true;later(()=>{if(my===token&&playing)next(true)},650/speed)};
+ if(voiceOn&&csVoice){const u=new SpeechSynthesisUtterance(clean(s.text));u.voice=csVoice;u.lang=csVoice.lang;u.rate=speed;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);later(fin,(5000+s.text.length*120)/speed)}
+ else later(fin,(2600+s.text.length*58)/speed);
+}
+function save(){try{localStorage.setItem('claudePruvodcePos',JSON.stringify({t:SC[si].title,st}))}catch(e){}}
+function goTo(i,k){closeQuiz();clearAll();si=i;st=k;render(i);for(let j=0;j<k;j++)applyStep(j,false);save();playStep()}
+function nextMain(from){for(let j=from+1;j<SC.length;j++)if(!SC[j].ex)return j;return -1}
+function atEnd(){return st===SC[si].steps.length-1}
+function next(auto){if(quizOpen)return quizContinue();
+ if(!atEnd()){clearAll();st++;save();playStep();return}
+ if(!SC[si].ex&&quizOn&&QUIZ[SC[si].title]&&showQuiz())return;
+ if(auto&&SC[si].ex){playing=false;clearAll();ui();sub.textContent='✅ Konec příkladu. ⏭ pokračuje další kapitolou, nebo si vyber jiný příklad v seznamu kapitol.';return}
+ const j=nextMain(si);if(j>=0)goTo(j,0);else{playing=false;clearAll();ui()}}
+function prev(){if(st>0)return goTo(si,st-1);let j;
+ if(SC[si].ex)j=SC.findIndex(s=>s.title===SC[si].ex);else{j=si-1;while(j>=0&&SC[j].ex)j--}
+ if(j>=0)goTo(j,SC[j].steps.length-1);else goTo(0,0)}
+function toggle(){hideStart();if(quizOpen)return quizContinue();playing=!playing;
+ if(playing){if(atEnd()&&SC[si].ex){const j=nextMain(si);goTo(j>=0?j:0,0)}else if(atEnd()&&nextMain(si)<0)goTo(0,0);else goTo(si,st)}else clearAll();ui()}
+function ui(){$('#play').textContent=playing?'⏸':'▶';const g=offsets[si]+st+1;$('#barfill').style.width=(g/total*100)+'%';
+ $('#count').textContent=`${SC[si].ex?'Příklad '+SC[si].num:'Kap. '+SC[si].num+'/'+MAINS} · krok ${st+1}/${SC[si].steps.length}`;
+ document.querySelectorAll('#chlist .chb').forEach(b=>b.classList.toggle('act',+b.dataset.i===si));
+ const pt=SC[si].ex||SC[si].title,w=[...document.querySelectorAll('#chlist .chw')].find(x=>x.dataset.t===pt);if(w&&w.open)w.open(true);
+ $('#voice').textContent=voiceOn?'🔊':'🔇'}
+function hideStart(){$('#startov').style.display='none'}
+
+/* kapitoly + přepis */
+SC.forEach((s,i)=>{
+ const h=document.createElement('h3');h.textContent=s.ex?`🎬 ${s.num} ${s.title}`:`${s.num}. ${s.title}`;if(s.ex)h.style.marginLeft='22px';
+ const ol=document.createElement('ol');if(s.ex)ol.style.marginLeft='22px';s.steps.forEach(x=>{const li=document.createElement('li');li.textContent=x.text;ol.appendChild(li)});$('#tr').append(h,ol);
+ if(s.ex)return;
+ const w=document.createElement('div');w.className='chw';w.dataset.t=s.title;
+ const b=document.createElement('button');b.className='chb';b.dataset.i=i;b.innerHTML=`<b>${s.num}</b><span>${s.title}</span><i class="qm"></i>`;b.onclick=()=>{hideStart();goTo(i,0)};w.appendChild(b);
+ const exs=SC.map((e,j)=>[e,j]).filter(([e])=>e.ex===s.title);
+ if(exs.length){const t=document.createElement('button');t.className='tog';const box=document.createElement('div');box.className='subs';
+  w.open=v=>{box.hidden=!v;t.textContent=`🎬 Příklady (${exs.length}) ${v?'▾':'▸'}`};w.open(false);t.onclick=()=>w.open(box.hidden);
+  exs.forEach(([e,j])=>{const sb=document.createElement('button');sb.className='chb';sb.dataset.i=j;sb.innerHTML=`<b>${e.num}</b><span>${e.title.replace('Příklad: ','')}</span>`;sb.onclick=()=>{hideStart();playing=true;goTo(j,0)};box.appendChild(sb)});
+  w.append(t,box)}
+ $('#chlist').appendChild(w)});
+
+/* hlas */
+function pickVoice(){if(!('speechSynthesis' in window)){$('#vnote').textContent='Prohlížeč nepodporuje hlasový výstup – průvodce poběží s titulky.';return}
+ const vs=speechSynthesis.getVoices();csVoice=vs.find(v=>/^cs/i.test(v.lang)&&/online|natural/i.test(v.name))||vs.find(v=>/^cs/i.test(v.lang))||null;
+ $('#vnote').textContent=csVoice?'🔊 Hlas: '+csVoice.name+' (vypnout tlačítkem 🔊)':'ℹ️ Český hlas v prohlížeči nenalezen – průvodce poběží s titulky. Tip: otevři soubor v Microsoft Edge (má české hlasy), nebo přidej češtinu ve Windows: Nastavení → Čas a jazyk → Řeč.'}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=pickVoice}pickVoice();
+
+/* ovládání */
+$('#startbtn').onclick=()=>{hideStart();playing=true;goTo(0,0)};
+$('#play').onclick=toggle;
+$('#next').onclick=()=>{hideStart();next()};
+$('#prev').onclick=()=>{hideStart();prev()};
+$('#voice').onclick=()=>{voiceOn=!voiceOn;if(!voiceOn&&'speechSynthesis' in window)speechSynthesis.cancel();if(playing)goTo(si,st);ui()};
+$('#speed').onchange=e=>{speed=+e.target.value;if(playing)goTo(si,st)};
+$('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():vp.requestFullscreen();
+$('#bar').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();const g=Math.min(total-1,Math.floor((e.clientX-r.left)/r.width*total));let i=SC.length-1;while(offsets[i]>g)i--;hideStart();goTo(i,g-offsets[i])};
+addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
+ if(e.key==='Escape'&&quizOpen){closeQuiz();return}
+ if(e.key==='q'||e.key==='Q'){$('#quizbtn').click();return}
+ if(e.key==='t'||e.key==='T'){$('#testbtn').click();return}
+ if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowRight'){hideStart();next()}else if(e.key==='ArrowLeft'){hideStart();prev()}
+ else if(e.key==='f'||e.key==='F'){$('#fs').click()}});
+
+/* ================= kvíz ================= */
+/* [otázka, [možnosti], index správné, vysvětlení] */
+const QUIZ={
+'Úvod: tři režimy Clauda':[
+ ['Který režim pracuje přímo se soubory ve složce v počítači a umí spouštět příkazy?',['Chat','Claude Code','Projekt v Chatu'],1,'Claude Code dostane přístup k vybrané složce a v ní čte, upravuje a vytváří soubory.'],
+ ['Chceš jen rychle něco zjistit nebo napsat text. Kde začneš?',['V Claude Code','V Coworku','V Chatu'],2,'Na otázky, texty a nápady stačí obyčejný Chat.']],
+'Menu aplikace: co kde najdeš':[
+ ['Kde otevřeš Nastavení?',['Vlevo dole kliknutím na svůj účet','Pravým tlačítkem do chatu','V seznamu Projekty'],0,'Menu účtu vlevo dole obsahuje Nastavení, jazyk, nápovědu, plán a odhlášení.'],
+ ['Kde zapneš hledání na webu nebo styl odpovědí pro konkrétní chat?',['V Nastavení → Účet','V Nástrojích u pole pro zprávu','Nejde to'],1,'Nástroje u pole pro zprávu platí pro aktuální chat.']],
+'Nastavení: profil a osobní preference':[
+ ['Co patří do osobních preferencí?',['Pravidla, která mají platit v každém chatu (jazyk, délka, struktura, zdroje)','Jednorázový úkol na dnešek','Heslo k e-mailu'],0,'Preference se uplatní ve všech chatech, proto tam patří jen trvalá pravidla.'],
+ ['Proč vyplnit „Čemu se věnuješ“?',['Zrychlí to internet','Claude zvolí vhodné příklady a odbornou úroveň','Je to povinné pro platbu'],1,'Obor práce pomůže Claudovi trefit správnou úroveň vysvětlení.']],
+'Nastavení: paměť, funkce a styly':[
+ ['Chceš probrat citlivé téma, které se nemá uložit do paměti. Co použiješ?',['Projekt','Anonymní chat','Styl Formální'],1,'Anonymní chat se neukládá do historie ani do paměti.'],
+ ['Co umožní zapnuté spouštění kódu a vytváření souborů?',['Claude vytvoří skutečný Excel, Word nebo PDF a přesně spočítá data','Claude bude odpovídat rychleji','Nic, je to jen pro programátory'],0,'Výsledkem jsou soubory ke stažení a výpočty místo odhadů.']],
+'Nastavení: soukromí, účet a limity':[
+ ['Pracuješ s firemními nebo osobními daty. Jak nastavíš „Pomáhat zlepšovat Clauda“?',['Zapnout','Vypnout','Na tom nezáleží'],1,'Vypnutím zajistíš, že se tvé chaty nepoužijí k trénování.'],
+ ['Limit dochází. Co pomůže?',['Pokračovat v co nejdelším chatu','Přepnout na menší model a začít nový chat','Obnovit stránku'],1,'Dlouhé chaty a velké modely spotřebují nejvíc.']],
+'Nastavení aplikace a Claude Code':[
+ ['Kde je osobní nastavení Claude Code?',['~/.claude/settings.json','V Nastavení → Fakturace','Ve složce Dokumenty'],0,'Tam určíš výchozí model a co smí Claude bez ptaní (allow) a co nikdy (deny).'],
+ ['Jak povolovat ovládání počítače?',['Najednou pro všechny aplikace','Po jednotlivých aplikacích, které Claude potřebuje','Vůbec to nejde omezit'],1,'Tak má Claude přístup jen tam, kam ho pustíš.']],
+'Optimální nastavení – tahák':[
+ ['Který model je dobrá výchozí volba podle taháku?',['Haiku na všechno','Sonnet, Opus na těžké věci','Vždy jen Opus'],1,'Sonnet je rychlý a kvalitní. Opus šetři na složité úlohy.'],
+ ['Které nastavení ovlivní každou odpověď nejvíc?',['Barevný režim','Osobní preference','Písmo v chatu'],1,'Preference určují jazyk, délku, strukturu i práci se zdroji.']],
+'Jaký model vybrat – kde se přepíná':[
+ ['Kde přepneš model?',['V nabídce s názvem modelu u pole pro zprávu','Jen v nastavení účtu','Model nejde změnit, vybírá se sám'],0,'Výběr modelu je přímo u pole, kam píšeš zprávu.'],
+ ['K čemu slouží rozšířené přemýšlení?',['Odpověď bude kratší','Claude si před odpovědí úlohu důkladněji promyslí','Claude začne vyhledávat na webu'],1,'Hodí se na složité úlohy. Odpověď trvá déle, ale bývá promyšlenější.']],
+'Jaký model pro jakou práci':[
+ ['Na složitou analýzu smlouvy nebo náročné programování zvolíš…',['nejrychlejší a nejmenší model','nejschopnější model (Opus)','je to jedno'],1,'Na náročné a důležité úlohy se vyplatí nejsilnější model.'],
+ ['Kdy dává smysl nejrychlejší model (Haiku)?',['Na rychlé, jednoduché a opakované úlohy','Na složité právní rozbory','Na plánování velkého projektu'],0,'Je rychlý a úsporný. Na krátké, jednoduché věci stačí.']],
+'Rychlý dotaz bez projektu':[
+ ['Jak položíš dotaz, který nebude v žádném projektu?',['Otevřeš projekt a napíšeš do něj','Klikneš na „Nový chat“ v levém panelu','Založíš nový projekt'],1,'Nový chat z levého panelu je mimo projekty, pokud ho nezaložíš uvnitř projektu.'],
+ ['Proč na nové téma začít nový chat?',['Starý chat by se smazal','Dlouhý chat s jiným tématem snižuje přesnost a rychleji vyčerpá limit','Nový chat má lepší model'],1,'Krátké, tematicky čisté chaty dávají přesnější odpovědi.']],
+'Jsem v projektu, nebo ne?':[
+ ['Podle čeho poznáš, že je chat v projektu?',['Nad konverzací je vidět název projektu','Chat má jinou barvu písma','Nijak to poznat nejde'],0,'Název projektu je vidět nad chatem a chat je i v seznamu chatů projektu.'],
+ ['Vidí chat mimo projekt soubory a instrukce projektu?',['Ano, vždy','Ne','Jen když je projekt otevřený v jiné záložce'],1,'Soubory a instrukce platí jen pro chaty uvnitř projektu.']],
+'Vytvoření projektu':[
+ ['Kde založíš nový projekt?',['V levém panelu: Projekty → Nový projekt','V nastavení účtu','Napíšeš do chatu „vytvoř projekt“'],0,'Projekty mají vlastní položku v levém panelu.'],
+ ['Na co se projekt hodí nejvíc?',['Na jednorázovou otázku','Na dlouhodobé téma, ke kterému se vracíš se stejnými podklady','Na všechno – stačí jeden projekt'],1,'Projekt drží podklady a pravidla pro jedno opakující se téma.']],
+'Soubory a instrukce projektu':[
+ ['Co patří do instrukcí projektu?',['Trvalá pravidla: role, styl, formát výstupu','Jednorázová otázka','Hesla a přístupové údaje'],0,'Instrukce platí pro každý chat v projektu, tak tam dej to, co platí pořád. Hesla nikam nevkládej.'],
+ ['Vidí soubory projektu všechny chaty v daném projektu?',['Ne, jen první chat','Ano','Jen chaty z posledního týdne'],1,'Soubory projektu jsou společné pro všechny chaty v něm.']],
+'Jak psát dobré zadání':[
+ ['Co dobrému zadání pomůže nejvíc?',['Co nejkratší věta','Kontext, cíl, požadovaný formát a ideálně příklad','Psát velkými písmeny'],1,'Čím líp Claude ví, k čemu výsledek je a jak má vypadat, tím přesněji trefí.'],
+ ['Odpověď se nepovedla. Co uděláš?',['Upřesníš zadání nebo napíšeš, co opravit','Smažeš účet','Zkusíš úplně stejnou otázku v jiném chatu'],0,'Doladění v další zprávě je normální a nejrychlejší cesta k dobrému výsledku.']],
+'Tajná slova: přesnost a správnost':[
+ ['Která věta pomáhá omezit vymýšlení?',['„Odpověz co nejrychleji.“','„Pokud to nevíš jistě, řekni to a nic si nedomýšlej.“','„Buď kreativní.“'],1,'Dáš Claudovi výslovné svolení říct „nevím“ místo hádání.'],
+ ['K čemu je pokyn „Ke každému tvrzení uveď, kde v dokumentu to stojí“?',['Výsledek si snadno ověříš','Odpověď bude delší, nic víc','Claude začne překládat'],0,'Citace s místem v dokumentu umožní rychlou kontrolu správnosti.']],
+'Tajná slova: podrobnost a důkladnost':[
+ ['Která formulace vede k důkladnější práci?',['„Stručně a rychle.“','„Projdi to krok za krokem a na konci každý bod zkontroluj.“','„Stačí odhad.“'],1,'Postup krok za krokem a závěrečná kontrola zvyšují pečlivost.'],
+ ['K čemu je „Než začneš, polož mi doplňující otázky“?',['Claude si vyjasní nejasnosti a netrefuje se naslepo','Claude bude odpovídat pomaleji','Nemá to žádný účinek'],0,'Doplňující otázky odhalí, co v zadání chybí.']],
+'Přílohy, nástroje a artefakty':[
+ ['Co je artefakt?',['Chybové hlášení','Samostatný výstup vedle chatu (dokument, graf, aplikace), který můžeš upravovat a stáhnout','Starý chat v archivu'],1,'Artefakty se otevírají v panelu vedle konverzace.'],
+ ['Kde zapneš nástroje, třeba vyhledávání na webu?',['Tlačítkem nástrojů u pole pro zprávu','Jen v nastavení prohlížeče','Nejde to'],0,'Nástroje a přílohy jsou u pole pro psaní zprávy.']],
+'Využití v Chatu – nápady se zadáním':[
+ ['Který úkol je typický pro Chat?',['Přejmenovat 500 souborů na disku','Shrnout dlouhé PDF a navrhnout odpověď na e-mail','Spustit program v počítači'],1,'Práci se soubory na disku dělá Claude Code nebo Cowork. Chat pracuje s tím, co mu vložíš.'],
+ ['Chceš výsledek jako tabulku. Co uděláš?',['Napíšeš to přímo do zadání','Nic, Claude to pozná sám','Musíš použít Claude Code'],0,'Formát výstupu je nejlepší říct rovnou: tabulka, odrážky, délka, tón.']],
+'Claude Code: výběr pracovní složky':[
+ ['Proč je výběr pracovní složky důležitý?',['Určuje barvu rozhraní','Claude Code čte a mění soubory právě v této složce','Nemá to vliv'],1,'Složka vymezuje, kde Claude pracuje.'],
+ ['Co vybereš jako pracovní složku?',['Celý disk C:','Konkrétní složku, ve které je tvoje práce','Složku Windows'],1,'Užší složka znamená rychlejší a bezpečnější práci.']],
+'Práce s adresáři a CLAUDE.md':[
+ ['K čemu slouží soubor CLAUDE.md?',['Trvalé pokyny ke složce/projektu, které si Claude načte automaticky','Záloha konverzací','Licence programu'],0,'Je to obdoba instrukcí projektu, jen pro Claude Code.'],
+ ['Kde obvykle leží CLAUDE.md pro projekt?',['V kořeni pracovní složky','Na ploše','V koši'],0,'Osobní pokyny platné všude patří do ~/.claude/CLAUDE.md.']],
+'Režimy oprávnění a plánování':[
+ ['Co dělá plánovací režim?',['Claude rovnou mění soubory bez ptaní','Claude nejdřív navrhne plán a nic nemění, dokud ho neschválíš','Naplánuje schůzku v kalendáři'],1,'Ideální u větších nebo riskantních změn.'],
+ ['Claude žádá o povolení akce, které nerozumíš. Co uděláš?',['Odmítneš nebo se zeptáš, co přesně udělá','Vždy povolíš','Zavřeš počítač'],0,'Povolení je pojistka. Povol jen to, čemu rozumíš.']],
+'Tajná slova v Claude Code':[
+ ['Co způsobí „Nejdřív si prostuduj soubory a navrhni plán, nic neměň“?',['Claude hned začne přepisovat soubory','Dostaneš plán ke schválení, soubory zůstanou beze změny','Claude skončí'],1,'Nejdřív porozumět, pak měnit.'],
+ ['Proč přidat „Po dokončení výsledek ověř“?',['Claude zkontroluje svou práci (spustí test, porovná výstup)','Práce bude rychlejší','Claude pošle e-mail'],0,'Ověření odhalí chyby dřív, než na ně narazíš ty.']],
+'Využití v Code a Cowork':[
+ ['Který úkol je vhodný pro Code nebo Cowork?',['Hromadně převést a přejmenovat soubory ve složce','Vymyslet název pro psa','Přeložit jednu větu'],0,'Opakovaná práce se soubory je jejich silná stránka.'],
+ ['Jaká pojistka se hodí při úklidu složky?',['„Smaž všechno staré.“','„Nic nemaž, jen přesuň do složky ke kontrole.“','Žádná není potřeba'],1,'Přesun místo mazání jde vždycky vrátit.']],
+'Skilly – naučené postupy':[
+ ['Co je skill?',['Uložený postup nebo návod, který Claude použije, když se hodí','Placený doplněk prohlížeče','Jiný název pro chat'],0,'Skill naučí Clauda tvůj postup jednou a pak ho používá opakovaně.'],
+ ['Kde leží osobní skilly pro Claude Code?',['V ~/.claude/skills','V C:\\Windows','Ve stažených souborech'],0,'Skilly pro jeden projekt patří do .claude/skills ve složce projektu.']],
+'Agenti (subagenti)':[
+ ['K čemu je subagent?',['Udělá samostatnou část práce ve vlastním kontextu a vrátí výsledek','Nahradí tvůj účet','Zrychlí internet'],0,'Hlavní konverzace zůstane přehledná a části práce mohou běžet souběžně.'],
+ ['Kde se ukládají vlastní agenti?',['V .claude/agents (projekt) nebo ~/.claude/agents (osobní)','V e-mailu','V nastavení monitoru'],0,'Každý agent je soubor s popisem a instrukcemi.']],
+'Konektory, MCP a pluginy':[
+ ['Co umožní konektor?',['Claude pracuje s tvými službami, třeba Gmailem nebo Kalendářem','Zrychlí počítač','Změní jazyk aplikace'],0,'Konektor dá Claudovi přístup k datům v připojené službě.'],
+ ['Co je MCP?',['Otevřený standard pro připojení nástrojů a dat ke Claudovi','Model Clauda','Formát obrázků'],0,'Přes MCP se připojují konektory i vlastní nástroje.']],
+'Tahák: kde co leží':[
+ ['Kde je osobní nastavení Claude Code?',['~/.claude/settings.json','Na ploše v souboru nastaveni.txt','Jen v cloudu'],0,'Nastavení pro jeden projekt je v .claude/settings.json ve složce projektu.'],
+ ['Co najdeš ve složce .claude uvnitř projektu?',['Projektové skilly, agenty a nastavení','Fotky','Historii prohlížeče'],0,'Vše, co platí jen pro tento projekt.']],
+'Vychytávky a zkratky':[
+ ['Jak v Claude Code odkážeš na konkrétní soubor?',['Napíšeš @ a název souboru','Soubor vytiskneš','Nejde to'],0,'Zavináč nabídne soubory ze složky.'],
+ ['Co udělá klávesa Esc během práce Claude Code?',['Přeruší Clauda a ty můžeš upřesnit zadání','Smaže složku','Zavře počítač'],0,'Můžeš zasáhnout kdykoli a změnit směr.']],
+'Shrnutí: co kdy použít':[
+ ['Máš jednorázovou otázku. Co zvolíš?',['Nový chat mimo projekt','Nový projekt','Claude Code'],0,'Rychlé dotazy patří do samostatného chatu.'],
+ ['Dlouhodobé téma se stejnými podklady a pravidly patří…',['do jednoho dlouhého chatu','do projektu','do e-mailu'],1,'Projekt drží soubory a instrukce pro všechny chaty k tématu.']]
+};
+Object.keys(QUIZ).forEach(t=>{if(!SC.some(s=>s.title===t&&!s.ex))console.error('Kvíz bez kapitoly: '+t)});
+let quizOn=true,quizOpen=false;
+try{quizOn=localStorage.getItem('claudePruvodceQuizOn')!=='0'}catch(e){}
+$('#quizchk').checked=quizOn;
+$('#quizchk').onchange=e=>{quizOn=e.target.checked;try{localStorage.setItem('claudePruvodceQuizOn',quizOn?'1':'0')}catch(x){}};
+let QMEM={};
+function qScore(){try{return JSON.parse(localStorage.getItem('claudePruvodceQuiz')||'{}')}catch(e){return {...QMEM}}}
+function qTotal(sc){let ok=0,all=0;Object.values(sc).forEach(v=>{const [a,b]=v.split('/');ok+=+a;all+=+b});return{ok,all,n:Object.keys(sc).length}}
+function marks(){const sc=qScore();document.querySelectorAll('#chlist .chw').forEach(w=>{const m=w.querySelector('.qm');if(m)m.textContent=sc[w.dataset.t]?'🧠 '+sc[w.dataset.t]:''})}
+let quizBase=-1;
+function showQuiz(){const t=SC[si].ex||SC[si].title,qs=QUIZ[t];if(!qs)return false;
+ clearAll();playing=false;quizOpen=true;quizBase=SC.findIndex(s=>s.title===t&&!s.ex);
+ const last=nextMain(quizBase)<0,ov=$('#quizov');let ok=0,ans=0;
+ ov.innerHTML=`<div class="qbox"><div class="qh">🧠 Kvíz · ${esc(t)}</div>${qs.map((x,n)=>`<div class="qq" data-n="${n}"><p>${n+1}. ${esc(x[0])}</p>${x[1].map((o,k)=>`<button data-k="${k}">${'abc'[k]}) ${esc(o)}</button>`).join('')}<div class="qw"></div></div>`).join('')}
+  <div class="qres" id="qres"></div><div class="qacts"><button id="qcont">${last?'✔ Hotovo':'Pokračovat další kapitolou ▶'}</button><button id="qagain" class="alt">↺ Zopakovat kapitolu</button><button id="qclose" class="alt">✕ Zavřít</button></div></div>`;
+ ov.querySelectorAll('.qq').forEach(card=>{const x=qs[+card.dataset.n];
+  card.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(card.dataset.done)return;card.dataset.done=1;const k=+b.dataset.k,good=k===x[2];
+   card.querySelectorAll('button').forEach(c=>{c.disabled=true;if(+c.dataset.k===x[2])c.classList.add('ok')});
+   if(good)ok++;else b.classList.add('bad');ans++;
+   card.querySelector('.qw').innerHTML=(good?'✅ Správně. ':'❌ Správně je '+'abc'[x[2]]+'). ')+esc(x[3]);
+   if(ans===qs.length){const sc=qScore();sc[t]=ok+'/'+qs.length;QMEM=sc;try{localStorage.setItem('claudePruvodceQuiz',JSON.stringify(sc))}catch(e){}
+    const T=qTotal(sc);$('#qres').textContent=`Výsledek: ${ok} z ${qs.length}${ok===qs.length?' 🎉':''} · celkem zatím ${T.ok}/${T.all} (${T.n} z ${Object.keys(QUIZ).length} kvízů)`;marks()}})});
+ $('#qcont').onclick=quizContinue;
+ $('#qagain').onclick=()=>{playing=true;goTo(quizBase,0)};
+ $('#qclose').onclick=()=>{closeQuiz();sub.textContent='Kvíz zavřen. ⏭ pokračuje další kapitolou, 🧠 kvíz otevře znovu.'};
+ ov.style.display='block';ov.scrollTop=0;sub.textContent='🧠 Krátký kvíz – klikni na odpověď.';ui();return true}
+function closeQuiz(){quizOpen=false;const ov=document.getElementById('quizov');if(ov)ov.style.display='none'}
+/* celý test: všechny otázky, okamžité vyhodnocení */
+function showTest(){clearAll();playing=false;quizOpen=true;quizBase=-2;
+ const ch=SC.filter(s=>!s.ex&&QUIZ[s.title]),N=ch.reduce((a,s)=>a+QUIZ[s.title].length,0),ov=$('#quizov');let ok=0,ans=0;const per={};
+ ov.innerHTML=`<div class="qbox"><div class="qtop"><div class="qh" style="margin:0">📝 Test – všechny kapitoly</div><div id="tsc" class="qres" style="margin:4px 0 0">Klikni na odpověď – hned uvidíš, jestli je správně. Zodpovězeno 0 z ${N}.</div>
+  <div class="qacts" style="margin-top:6px"><button id="tshow" class="alt">👁 Ukázat všechny správné odpovědi</button><button id="tnew" class="alt">↺ Začít znovu</button><button id="tclose" class="alt">✕ Zavřít</button></div></div>
+  ${ch.map(s=>`<div class="qsec">${s.num}. ${esc(s.title)}</div>`+QUIZ[s.title].map((x,n)=>`<div class="qq" data-t="${esc(s.title)}" data-n="${n}"><p>${s.num}${'ab'[n]}) ${esc(x[0])}</p>${x[1].map((o,k)=>`<button data-k="${k}">${'abc'[k]}) ${esc(o)}</button>`).join('')}<div class="qw"></div></div>`).join('')).join('')}
+  <div id="tfin" class="qres" style="font-size:1.15em"></div></div>`;
+ const reveal=(card,x,k)=>{card.dataset.done=1;card.querySelectorAll('button').forEach(c=>{c.disabled=true;if(+c.dataset.k===x[2])c.classList.add('ok')});
+  if(k===null){card.querySelector('.qw').innerHTML='✔ Správná odpověď: <b>'+'abc'[x[2]]+')</b> '+esc(x[3]);return}
+  const good=k===x[2];if(!good)card.querySelector(`button[data-k="${k}"]`).classList.add('bad');
+  card.querySelector('.qw').innerHTML=(good?'✅ Správně. ':'❌ Špatně – správně je <b>'+'abc'[x[2]]+')</b>. ')+esc(x[3]);return good};
+ ov.querySelectorAll('.qq').forEach(card=>{const t=card.dataset.t,x=QUIZ[t][+card.dataset.n];
+  card.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(card.dataset.done)return;const good=reveal(card,x,+b.dataset.k);
+   ans++;if(good)ok++;const p=per[t]=per[t]||{ok:0,n:0};p.n++;if(good)p.ok++;
+   if(p.n===QUIZ[t].length){const sc=qScore();sc[t]=p.ok+'/'+p.n;QMEM=sc;try{localStorage.setItem('claudePruvodceQuiz',JSON.stringify(sc))}catch(e){}marks()}
+   const pct=Math.round(ok/ans*100);$('#tsc').textContent=`Zodpovězeno ${ans} z ${N} · správně ${ok} (${pct} %)`;
+   if(ans===N){const P=Math.round(ok/N*100),g=P>=90?'Výborně, Clauda ovládáš! 🏆':P>=70?'Velmi dobře 👍 Projdi si kapitoly s chybami.':P>=50?'Dobrý základ – zopakuj kapitoly s chybami.':'Doporučuji projít průvodce znovu a test zopakovat.';
+    const bad=[...new Set([...ov.querySelectorAll('.qq button.bad')].map(b=>b.closest('.qq').dataset.t))];
+    $('#tfin').innerHTML=`🎓 Hotovo: ${ok} z ${N} správně (${P} %). ${g}`+(bad.length?`<div style="font-weight:400;font-size:.85em;margin-top:6px">K zopakování: ${bad.map(t=>esc(t)).join(' · ')}</div>`:'');
+    $('#tsc').textContent=`Hotovo: ${ok} z ${N} správně (${P} %)`;$('#tfin').scrollIntoView({behavior:'smooth'})}})});
+ $('#tshow').onclick=()=>ov.querySelectorAll('.qq:not([data-done])').forEach(card=>reveal(card,QUIZ[card.dataset.t][+card.dataset.n],null));
+ $('#tnew').onclick=showTest;$('#tclose').onclick=closeQuiz;
+ ov.style.display='block';ov.scrollTop=0;sub.textContent='📝 Test – klikni na odpověď, vyhodnocení je okamžité.';ui()}
+function quizContinue(){if(quizBase===-2)return closeQuiz();const j=nextMain(quizBase);closeQuiz();if(j>=0){playing=true;goTo(j,0)}else{playing=false;ui();sub.textContent='🎓 Konec průvodce. Výsledky kvízů vidíš v seznamu kapitol.'}}
+$('#quizbtn').onclick=()=>{hideStart();if(quizOpen)return closeQuiz();if(!showQuiz())sub.textContent='K této části kvíz není.'};
+$('#testbtn').onclick=()=>{hideStart();quizOpen&&quizBase===-2?closeQuiz():showTest()};
+$('#teststart').onclick=()=>{hideStart();showTest()};
+marks();
+
+/* ================= PDF / tisk ================= */
+const PRINT={'Menu aplikace: co kde najdeš':{pa:8,ph:'#settings'},'Nastavení: profil a osobní preference':{pa:4,ph:'#pf4t'},'Nastavení: paměť, funkce a styly':{pa:5,ph:'#cm1'},'Nastavení: soukromí, účet a limity':{pa:2,ph:'#pr1'},'Jaký model vybrat – kde se přepíná':{pa:3,ph:'#mchip'},'Rychlý dotaz bez projektu':{ph:'#newchat'},'Jsem v projektu, nebo ne?':{ph:'#newchat'},
+ 'Vytvoření projektu':{pa:3,ph:'#pcreate'},'Soubory a instrukce projektu':{ph:'#addfile'},'Claude Code: výběr pracovní složky':{ph:'#folder'},
+ 'Práce s adresáři a CLAUDE.md':{ph:'#claudemd'},'Režimy oprávnění a plánování':{pa:4,ph:'#m3'},'Konektory, MCP a pluginy':{ph:'#conn'},'Přílohy, nástroje a artefakty':{ph:'#tools'}};
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function buildPrint(){const d=$('#printdoc');if(d.dataset.done)return;d.dataset.done='1';
+ d.innerHTML=`<div class="pd-page pd-cover"><div style="font-size:44px;color:var(--acc)">✳</div><h1>Claude – kompletní průvodce</h1>
+ <p class="pd-sub">Jak efektivně pracovat s AI Claude: výběr modelu, rychlé dotazy a projekty, tajná slova pro přesnou a důkladnou práci, nápady na využití, práce se složkami v Claude Code, skilly, agenti, konektory a vychytávky. Každá kapitola obsahuje ukázku obrazovky (oranžově je zvýrazněno, kam kliknout) a postup krok za krokem.</p>
+ <div class="pd-lbl">Obsah (🎬 = příklad práce)</div><div class="pd-toc">${SC.map(s=>`<div class="${s.ex?'pd-ex':''}"><b>${s.num}</b> ${s.ex?'🎬 '+s.title.replace('Příklad: ',''):s.title}</div>`).join('')}<div><b>🧠</b> Test se správnými odpověďmi</div></div>
+ <p class="pd-foot">Názvy tlačítek se mohou podle verze aplikace mírně lišit, princip zůstává stejný. Vytvořeno ${new Date().toLocaleDateString('cs-CZ')}.</p></div>`;
+ SC.forEach((s,i)=>{const p=document.createElement('div');p.className='pd-page';
+  p.innerHTML=`<div class="pd-h"><b class="${s.ex?'ex':''}">${s.ex?'🎬 Příklad '+s.num:'Kapitola '+s.num}</b><h2>${s.title}</h2></div><div class="pshot"><div class="stage"><div class="chip-top"><b>${label(s)}</b>${s.title}</div>${s.html}</div></div><div class="pd-lbl">Postup a vysvětlení</div><ol class="pd-steps">${s.steps.map(x=>`<li>${esc(x.text)}</li>`).join('')}</ol>`;
+  d.appendChild(p);
+  const root=p.querySelector('.stage'),cfg=PRINT[s.title]||{},last=cfg.pa??s.steps.length-1;
+  for(let k=0;k<=last;k++)effects(s.steps[k],false,0,root);
+  if(cfg.ph)q(cfg.ph,root).forEach(e=>e.classList.add('phl'));
+ });
+ const qm=SC.filter(s=>!s.ex&&QUIZ[s.title]),qp=document.createElement('div');qp.className='pd-page';
+ qp.innerHTML=`<div class="pd-h"><b>🧠 Kvíz</b><h2>Test se správnými odpověďmi</h2></div><p class="pd-sub" style="margin:0 0 2mm">Ke každé kapitole dvě otázky. Správná odpověď je zeleně označená ✔ a pod ní je vysvětlení. Klikací test s okamžitým vyhodnocením najdeš v HTML průvodci pod tlačítkem 📝 Test.</p>`+
+  qm.map(s=>`<div class="pd-qz"><h3>${s.num}. ${esc(s.title)}</h3>${QUIZ[s.title].map((x,n)=>`<p>${s.num}${'ab'[n]}) ${esc(x[0])}</p><ol>${x[1].map((o,k)=>`<li class="${k===x[2]?'okk':''}">${esc(o)}${k===x[2]?' ✔':''}</li>`).join('')}</ol><div class="pd-why">💡 ${esc(x[3])}</div>`).join('')}</div>`).join('');
+ d.appendChild(qp);}
+$('#printbtn').onclick=()=>{if(playing)toggle();buildPrint();document.body.classList.add('printmode');setTimeout(()=>window.print(),400)};
+addEventListener('beforeprint',buildPrint);
+addEventListener('afterprint',()=>{if(location.hash!=='#print')document.body.classList.remove('printmode')});
+if(location.hash==='#print'){buildPrint();document.body.classList.add('printmode')}
+{const ms=SC.filter(s=>!s.ex).reduce((a,s)=>a+s.steps.length,0);
+ $('#startinfo').textContent=`${MAINS} kapitol (cca ${Math.round(ms*8/60)} min) + ${SC.length-MAINS} příkladů práce na kliknutí 🎬 + kvíz po každé kapitole 🧠 · s českým hlasem, pokud ho prohlížeč má`;}
+try{const p=JSON.parse(localStorage.getItem('claudePruvodcePos')||'null'),i=p?SC.findIndex(s=>s.title===p.t):-1;
+ if(i>0){const r=$('#resumebtn');r.style.display='';r.textContent=`↻ Pokračovat: ${label(SC[i])} – ${SC[i].title}`;
+  r.onclick=()=>{hideStart();playing=true;goTo(i,Math.min(p.st,SC[i].steps.length-1))}}}catch(e){}
+
+render(0);fit();ui();
+
+/* ===== aplikace (PWA): offline, iPhone ===== */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))$('#fs').style.display='none';
+{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+  standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ if(ios&&!standalone&&location.protocol==='https:')$('#installtip').innerHTML='📲 <b>Instalace na iPhone:</b> v Safari klepni na <b>Sdílet</b> (čtvereček se šipkou ⬆) → <b>Přidat na plochu</b>. Průvodce pak spustíš ikonou jako aplikaci, funguje i offline.'}
+</script>
+</body>
+</html>
